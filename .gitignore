@@ -1,0 +1,19 @@
+# Build output
+/target
+**/target
+
+# Keys and local network config: never commit
+.stellar/
+.soroban/
+.env
+.env.*
+!.env.example
+*.secret
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+
+# Test snapshots regenerate on every run
+test_snapshots/

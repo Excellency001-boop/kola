@@ -1,0 +1,18 @@
+[package]
+name = "kola"
+version = "0.1.0"
+description = "Buyer-confirmed invoice financing on Soroban"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
