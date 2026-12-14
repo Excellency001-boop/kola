@@ -1,0 +1,24 @@
+{
+  "network": "testnet",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "kola": {
+    "contract_id": "CC7TK5XNXXOKSUTG3GLWU5B32YIGNIYNISM6OV4FNSUT6HUAKYKZ4ARG",
+    "wasm_sha256": "a06ea37d1e78066dda3d0f820e41dc65a7731a513a257117a7489bcf57de8d8c",
+    "deploy_tx": "afe35cfc389d7b2bb9148ca87ad329a9f0d7f5f42a4c1d173efabcc9ca8f0b15",
+    "admin": "GDSKB7S5NAIGDFPZIRP6X6XG5IPP5EPXTD3FSGTMYR5B5MSGVZRNPSD6",
+    "treasury": "GDVLE4WPYPCC444MPMXRVIEXRZZC7JWB5QDT7XA7G5IEEGHGKLH4OZ74",
+    "fee_bps": 50,
+    "grace_period_seconds": 604800
+  },
+  "token": {
+    "asset": "KUSD:GAHMOCWQZNZA2JRHDNVFWGM2GQRLHW747MZBMV6XQ4AF3BOJJ3FNQLTX",
+    "contract_id": "CAJADFWDUHVUVMSE4MJHSRNTTBXCRAHXYSECN5GLCAWLREFPJFBWFYGM",
+    "deploy_tx": "046163c0d016c29f3741c1c3d0da904067e575a0d3d8a28e08a252f542da1ed9",
+    "note": "Test dollar issued for Kola on testnet. Not USDC and has no value."
+  },
+  "built_with": {
+    "rust": "1.100.1",
+    "soroban_sdk": "30.0.0",
+    "stellar_cli": "30.0.1"
+  }
+}

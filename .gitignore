@@ -17,3 +17,6 @@
 
 # Test snapshots regenerate on every run
 test_snapshots/
+
+# Output of make demo
+demo-output.md

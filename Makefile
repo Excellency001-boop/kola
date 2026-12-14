@@ -1,4 +1,4 @@
-.PHONY: build test fmt lint check
+.PHONY: build test fmt lint check demo
 
 build:
 	stellar contract build
@@ -14,3 +14,7 @@ lint:
 	cargo clippy --all-targets -- -D warnings
 
 check: lint test build
+
+# Full lifecycle on testnet with fresh accounts; prints every tx hash.
+demo: build
+	./scripts/demo.sh
