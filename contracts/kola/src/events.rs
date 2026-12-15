@@ -1,7 +1,7 @@
 //! Events emitted on every state change. The web app builds its activity
 //! feed and history from these, so there is no backend or indexer.
 
-use soroban_sdk::{contractevent, Address, BytesN};
+use soroban_sdk::{contractevent, Address, BytesN, String};
 
 #[contractevent]
 pub struct InvoiceCreated {
@@ -67,6 +67,27 @@ pub struct InvoiceRepaid {
 pub struct InvoiceDefaulted {
     #[topic]
     pub id: u64,
+    #[topic]
+    pub buyer: Address,
+}
+
+#[contractevent]
+pub struct BuyerRegistered {
+    #[topic]
+    pub buyer: Address,
+    pub name: String,
+    pub registration_id: String,
+    pub country: String,
+}
+
+#[contractevent]
+pub struct BuyerVerified {
+    #[topic]
+    pub buyer: Address,
+}
+
+#[contractevent]
+pub struct BuyerSuspended {
     #[topic]
     pub buyer: Address,
 }

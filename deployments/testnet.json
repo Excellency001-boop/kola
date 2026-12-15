@@ -2,14 +2,24 @@
   "network": "testnet",
   "network_passphrase": "Test SDF Network ; September 2015",
   "kola": {
-    "contract_id": "CC7TK5XNXXOKSUTG3GLWU5B32YIGNIYNISM6OV4FNSUT6HUAKYKZ4ARG",
-    "wasm_sha256": "a06ea37d1e78066dda3d0f820e41dc65a7731a513a257117a7489bcf57de8d8c",
-    "deploy_tx": "afe35cfc389d7b2bb9148ca87ad329a9f0d7f5f42a4c1d173efabcc9ca8f0b15",
+    "contract_id": "CDC3372SOEBIGCDTQVZIW3LYAA4UV4GZVH3UWOZGWV5P4TW5LWP7XYS7",
+    "wasm_sha256": "113b3492e49ba0e38ee4faafa3dedae4b385a865857d5b4d7579029e4b4d3b13",
+    "upload_tx": "e2af9a1080cd9d96f552533354630c746c8d2c5eb6e9c5864572e08933545b91",
+    "deploy_tx": "ee003216c1885a225d8d30aff98bee83fd3a698517789972d65b9ead16652616",
     "admin": "GDSKB7S5NAIGDFPZIRP6X6XG5IPP5EPXTD3FSGTMYR5B5MSGVZRNPSD6",
     "treasury": "GDVLE4WPYPCC444MPMXRVIEXRZZC7JWB5QDT7XA7G5IEEGHGKLH4OZ74",
     "fee_bps": 50,
-    "grace_period_seconds": 604800
+    "grace_period_seconds": 604800,
+    "upgradeable": false
   },
+  "verified_buyers": [
+    {
+      "name": "Mainland Foods Ltd (fictional demo company)",
+      "address": "GAF3BINMNKTFZFXFQLPPN2XL7WCKXIMIPYA5OQOGMCZG7FREIQOVUR4Y",
+      "register_tx": "2db3364c539746b49fe3a5bf0e91fbb89f12436a83ebfb22a102b313365c2042",
+      "accept_tx": "8d9cc2f394e70ab7e4d852cf4030afe78400f03836ac2cc2c3e95f74d66e882a"
+    }
+  ],
   "token": {
     "asset": "KUSD:GAHMOCWQZNZA2JRHDNVFWGM2GQRLHW747MZBMV6XQ4AF3BOJJ3FNQLTX",
     "contract_id": "CAJADFWDUHVUVMSE4MJHSRNTTBXCRAHXYSECN5GLCAWLREFPJFBWFYGM",
@@ -20,5 +30,13 @@
     "rust": "1.100.1",
     "soroban_sdk": "30.0.0",
     "stellar_cli": "30.0.1"
-  }
+  },
+  "superseded": [
+    {
+      "contract_id": "CC7TK5XNXXOKSUTG3GLWU5B32YIGNIYNISM6OV4FNSUT6HUAKYKZ4ARG",
+      "wasm_sha256": "a06ea37d1e78066dda3d0f820e41dc65a7731a513a257117a7489bcf57de8d8c",
+      "deploy_tx": "afe35cfc389d7b2bb9148ca87ad329a9f0d7f5f42a4c1d173efabcc9ca8f0b15",
+      "reason": "First version, without the verified buyer registry. Left on testnet, unused."
+    }
+  ]
 }

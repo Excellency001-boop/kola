@@ -16,10 +16,13 @@ pub enum Error {
     SameParty = 13,
     DuplicateDocument = 14,
     AmountTooLarge = 15,
+    BuyerNotVerified = 16,
+    InvalidProfile = 17,
 
     // Lifecycle: 20-29
     InvoiceNotFound = 20,
     InvalidStatus = 21,
     InvoiceMatured = 22,
     GracePeriodActive = 23,
+    BuyerNotFound = 24,
 }

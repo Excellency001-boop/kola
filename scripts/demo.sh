@@ -141,6 +141,11 @@ dim "  contract $KOLA"
 
 SUPPLIER="$(addr supplier)"; BUYER="$(addr buyer)"; FUNDER="$(addr funder)"
 
+bold "Onboarding the buyer"
+kola_tx "Admin registers Mainland Foods Ltd" admin register_buyer --buyer "$BUYER" \
+  --name "Mainland Foods Ltd" --registration_id "RC 0000000 (demo)" --country NG >/dev/null
+kola_tx "Buyer accepts, proving it holds the key" buyer accept_registration --buyer "$BUYER" >/dev/null
+
 # ----- 1. the happy path ----------------------------------------------------
 
 bold "1. A \$10,000 invoice, financed and repaid on time"
@@ -157,11 +162,15 @@ kola_tx "Buyer repays INV-0142" buyer repay --payer "$BUYER" --id "$ID1" >/dev/n
 # ----- 2. fraud guards and a dispute ---------------------------------------
 
 bold "2. Fraud guards, then the buyer disputes an invoice"
+# The supplier invents a "buyer" wallet it controls, to confirm its own invoice.
+DOC3="$(sha256 "$INVOICES/INV-2026-0163.txt")"
+kola_refuse "Invoice naming a made-up buyer wallet" 'Error\(Contract, #16\)' supplier create_invoice \
+  --supplier "$SUPPLIER" --buyer "$(addr stranger)" --face_value $((2500 * UNIT)) \
+  --ask_bps 9800 --due_date $(( $(date +%s) + 45 * DAY )) --doc_hash "$DOC3"
 kola_refuse "Same document registered again" 'Error\(Contract, #14\)' supplier create_invoice \
   --supplier "$SUPPLIER" --buyer "$BUYER" --face_value $((10000 * UNIT)) \
   --ask_bps 9700 --due_date $(( $(date +%s) + 30 * DAY )) --doc_hash "$DOC1"
 
-DOC3="$(sha256 "$INVOICES/INV-2026-0163.txt")"
 ID3="$(kola_tx "Supplier registers INV-0163" supplier create_invoice \
   --supplier "$SUPPLIER" --buyer "$BUYER" --face_value $((2500 * UNIT)) \
   --ask_bps 9800 --due_date $(( $(date +%s) + 45 * DAY )) --doc_hash "$DOC3")"

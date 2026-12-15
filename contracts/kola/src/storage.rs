@@ -4,7 +4,7 @@
 use soroban_sdk::{contracttype, Address, BytesN, Env};
 
 use crate::errors::Error;
-use crate::types::{BuyerRecord, Config, Invoice};
+use crate::types::{BuyerProfile, BuyerRecord, Config, Invoice};
 
 /// About 5 seconds per ledger.
 const DAY_IN_LEDGERS: u32 = 17_280;
@@ -24,6 +24,7 @@ enum DataKey {
     /// Maps a document hash to the live invoice that uses it.
     DocHash(BytesN<32>),
     Buyer(Address),
+    BuyerProfile(Address),
 }
 
 pub fn extend_instance(env: &Env) {
@@ -111,6 +112,23 @@ pub fn release_doc(env: &Env, doc_hash: &BytesN<32>) {
     env.storage()
         .persistent()
         .remove(&DataKey::DocHash(doc_hash.clone()));
+}
+
+// Buyer profiles (verified registry)
+
+pub fn buyer_profile(env: &Env, buyer: &Address) -> Option<BuyerProfile> {
+    let key = DataKey::BuyerProfile(buyer.clone());
+    let profile = env.storage().persistent().get(&key);
+    if profile.is_some() {
+        extend_persistent(env, &key);
+    }
+    profile
+}
+
+pub fn set_buyer_profile(env: &Env, buyer: &Address, profile: &BuyerProfile) {
+    let key = DataKey::BuyerProfile(buyer.clone());
+    env.storage().persistent().set(&key, profile);
+    extend_persistent(env, &key);
 }
 
 // Buyer records

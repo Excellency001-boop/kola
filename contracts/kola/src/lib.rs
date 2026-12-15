@@ -9,10 +9,17 @@
 //!    is paid at once, less a protocol fee.
 //! 4. At maturity the buyer pays the face value, straight to the funder.
 //!
-//! Two fraud guards are enforced by the contract:
-//! - **No fake invoices:** only the named buyer can confirm, and only
+//! Fraud guards enforced by the contract:
+//! - **Verified buyers only:** an invoice can name only a buyer in the
+//!   registry. The admin records the company's details; the company then
+//!   accepts them by signing from the address, proving it controls it. A
+//!   supplier cannot invent a buyer wallet and confirm their own invoice.
+//! - **Buyer confirmation:** only the named buyer can confirm, and only
 //!   confirmed invoices can be funded.
 //! - **No double financing:** a document hash can back only one live invoice.
+//!
+//! What the registry cannot prove on its own is that the details the admin
+//! recorded are true: that check (KYB) happens off-chain.
 //!
 //! The contract never holds funds. Every payment goes directly from payer to
 //! payee inside the same transaction.
@@ -26,12 +33,12 @@ mod types;
 #[cfg(test)]
 mod test;
 
-use soroban_sdk::{contract, contractimpl, panic_with_error, token, Address, BytesN, Env};
+use soroban_sdk::{contract, contractimpl, panic_with_error, token, Address, BytesN, Env, String};
 
 pub use errors::Error;
-pub use types::{BuyerRecord, Config, FundingQuote, Invoice, Status};
+pub use types::{BuyerProfile, BuyerRecord, BuyerStatus, Config, FundingQuote, Invoice, Status};
 
-use types::{BPS_DENOMINATOR, MAX_FEE_BPS, MIN_ASK_BPS};
+use types::{BPS_DENOMINATOR, MAX_FEE_BPS, MAX_NAME_LEN, MAX_REGISTRATION_LEN, MIN_ASK_BPS};
 
 #[contract]
 pub struct Kola;
@@ -105,6 +112,82 @@ impl Kola {
         events::PauseChanged { paused }.publish(&env);
     }
 
+    // ----- Buyer registry ----------------------------------------------------
+
+    /// Records a buyer company's details, after the admin has checked them
+    /// off-chain. Admin only. The buyer must then call `accept_registration`
+    /// from this address before it can be named on invoices.
+    ///
+    /// Registering an existing buyer again (to correct details or to
+    /// reinstate a suspended one) resets it to Pending. Its repayment record
+    /// is kept.
+    pub fn register_buyer(
+        env: Env,
+        buyer: Address,
+        name: String,
+        registration_id: String,
+        country: String,
+    ) -> Result<(), Error> {
+        storage::config(&env).admin.require_auth();
+        if name.is_empty()
+            || name.len() > MAX_NAME_LEN
+            || registration_id.is_empty()
+            || registration_id.len() > MAX_REGISTRATION_LEN
+            || country.len() != 2
+        {
+            return Err(Error::InvalidProfile);
+        }
+
+        let profile = BuyerProfile {
+            name: name.clone(),
+            registration_id: registration_id.clone(),
+            country: country.clone(),
+            status: BuyerStatus::Pending,
+            registered_at: env.ledger().timestamp(),
+            verified_at: None,
+        };
+        storage::set_buyer_profile(&env, &buyer, &profile);
+
+        events::BuyerRegistered {
+            buyer,
+            name,
+            registration_id,
+            country,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    /// Accepts the details the admin recorded. Signed by the buyer, which
+    /// proves the company controls this address.
+    pub fn accept_registration(env: Env, buyer: Address) -> Result<(), Error> {
+        buyer.require_auth();
+        let mut profile = storage::buyer_profile(&env, &buyer).ok_or(Error::BuyerNotFound)?;
+        if profile.status != BuyerStatus::Pending {
+            return Err(Error::InvalidStatus);
+        }
+
+        profile.status = BuyerStatus::Verified;
+        profile.verified_at = Some(env.ledger().timestamp());
+        storage::set_buyer_profile(&env, &buyer, &profile);
+
+        events::BuyerVerified { buyer }.publish(&env);
+        Ok(())
+    }
+
+    /// Stops a buyer being named on new invoices, confirming, or being funded
+    /// against. Admin only. The buyer can still reject and repay.
+    pub fn suspend_buyer(env: Env, buyer: Address) -> Result<(), Error> {
+        storage::config(&env).admin.require_auth();
+        let mut profile = storage::buyer_profile(&env, &buyer).ok_or(Error::BuyerNotFound)?;
+
+        profile.status = BuyerStatus::Suspended;
+        storage::set_buyer_profile(&env, &buyer, &profile);
+
+        events::BuyerSuspended { buyer }.publish(&env);
+        Ok(())
+    }
+
     // ----- Supplier ----------------------------------------------------------
 
     /// Registers an invoice and returns its id. Signed by the supplier.
@@ -136,6 +219,7 @@ impl Kola {
         if supplier == buyer {
             return Err(Error::SameParty);
         }
+        ensure_verified_buyer(&env, &buyer)?;
         if storage::invoice_for_doc(&env, &doc_hash).is_some() {
             return Err(Error::DuplicateDocument);
         }
@@ -208,6 +292,7 @@ impl Kola {
         if invoice.status != Status::Issued {
             return Err(Error::InvalidStatus);
         }
+        ensure_verified_buyer(&env, &invoice.buyer)?;
         let now = env.ledger().timestamp();
         if now >= invoice.due_date {
             return Err(Error::InvoiceMatured);
@@ -277,6 +362,7 @@ impl Kola {
         if funder == invoice.supplier {
             return Err(Error::SameParty);
         }
+        ensure_verified_buyer(&env, &invoice.buyer)?;
 
         let config = storage::config(&env);
         let quote = quote_amounts(invoice.face_value, invoice.ask_bps, config.fee_bps)?;
@@ -410,6 +496,11 @@ impl Kola {
         )
     }
 
+    /// Who a buyer address belongs to, and whether it is verified.
+    pub fn buyer_profile(env: Env, buyer: Address) -> Result<BuyerProfile, Error> {
+        storage::buyer_profile(&env, &buyer).ok_or(Error::BuyerNotFound)
+    }
+
     pub fn buyer_record(env: Env, buyer: Address) -> BuyerRecord {
         storage::buyer_record(&env, &buyer)
     }
@@ -428,6 +519,13 @@ fn ensure_not_paused(env: &Env) -> Result<(), Error> {
         Err(Error::Paused)
     } else {
         Ok(())
+    }
+}
+
+fn ensure_verified_buyer(env: &Env, buyer: &Address) -> Result<(), Error> {
+    match storage::buyer_profile(env, buyer) {
+        Some(profile) if profile.status == BuyerStatus::Verified => Ok(()),
+        _ => Err(Error::BuyerNotVerified),
     }
 }
 

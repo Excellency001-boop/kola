@@ -1,4 +1,4 @@
-use soroban_sdk::{contracttype, Address, BytesN};
+use soroban_sdk::{contracttype, Address, BytesN, String};
 
 /// Basis points in 100%.
 pub const BPS_DENOMINATOR: u32 = 10_000;
@@ -60,6 +60,46 @@ pub struct Invoice {
     pub funded_at: Option<u64>,
     /// When it reached Repaid, Rejected, Cancelled or Defaulted.
     pub closed_at: Option<u64>,
+}
+
+/// Longest company name and registration number a profile may hold.
+pub const MAX_NAME_LEN: u32 = 80;
+pub const MAX_REGISTRATION_LEN: u32 = 32;
+
+/// Where a buyer is in onboarding.
+///
+/// ```text
+/// register_buyer (admin) ─► Pending ─accept_registration (buyer)─► Verified
+///                                                          suspend_buyer ─► Suspended
+/// ```
+/// Registering again (to correct details or to reinstate) resets to Pending,
+/// so the buyer must accept the new details.
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum BuyerStatus {
+    /// Details recorded by the admin; the buyer has not yet accepted them.
+    Pending,
+    /// The buyer signed from this address: the company controls it.
+    Verified,
+    /// Cannot be named on new invoices, confirm, or be funded against.
+    /// Can always repay.
+    Suspended,
+}
+
+/// Who a buyer address belongs to. Checked off-chain by the admin (later, a
+/// KYB partner); proven on-chain by the buyer's own acceptance.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BuyerProfile {
+    /// Legal company name, e.g. "Mainland Foods Ltd".
+    pub name: String,
+    /// Company registration number, e.g. a CAC RC number in Nigeria.
+    pub registration_id: String,
+    /// ISO 3166-1 alpha-2 country code, e.g. "NG".
+    pub country: String,
+    pub status: BuyerStatus,
+    pub registered_at: u64,
+    pub verified_at: Option<u64>,
 }
 
 /// A buyer's repayment history, built only from what happened on-chain.

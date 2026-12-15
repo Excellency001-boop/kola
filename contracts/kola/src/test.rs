@@ -3,10 +3,10 @@ extern crate std;
 use soroban_sdk::{
     testutils::{Address as _, Ledger},
     token::{StellarAssetClient, TokenClient},
-    Address, BytesN, Env,
+    Address, BytesN, Env, String,
 };
 
-use crate::{BuyerRecord, Error, Kola, KolaClient, Status};
+use crate::{BuyerRecord, BuyerStatus, Error, Kola, KolaClient, Status};
 
 /// Stellar assets use 7 decimal places.
 const UNIT: i128 = 10_000_000;
@@ -59,7 +59,7 @@ impl Setup<'_> {
             ),
         );
 
-        Setup {
+        let setup = Setup {
             kola: KolaClient::new(&env, &kola_address),
             token: TokenClient::new(&env, &token_address),
             env,
@@ -68,7 +68,42 @@ impl Setup<'_> {
             supplier,
             buyer,
             funder,
-        }
+        };
+        setup.verify(&setup.buyer, "Mainland Foods Ltd");
+        setup
+    }
+
+    fn text(&self, s: &str) -> String {
+        String::from_str(&self.env, s)
+    }
+
+    fn register(&self, buyer: &Address, name: &str) {
+        self.kola.register_buyer(
+            buyer,
+            &self.text(name),
+            &self.text("RC 1234567"),
+            &self.text("NG"),
+        );
+    }
+
+    /// Admin registers the buyer, then the buyer accepts.
+    fn verify(&self, buyer: &Address, name: &str) {
+        self.register(buyer, name);
+        self.kola.accept_registration(buyer);
+    }
+
+    fn create_for(&self, buyer: &Address, seed: u8) -> Result<u64, Error> {
+        self.kola
+            .try_create_invoice(
+                &self.supplier,
+                buyer,
+                &FACE,
+                &ASK_BPS,
+                &(START + 60 * DAY),
+                &self.doc(seed),
+            )
+            .map(|ok| ok.unwrap())
+            .map_err(|err| err.unwrap())
     }
 
     fn doc(&self, seed: u8) -> BytesN<32> {
@@ -519,4 +554,137 @@ fn pause_blocks_new_business_but_never_blocks_exits() {
 
     s.kola.set_paused(&false);
     s.kola.fund(&s.funder, &confirmed);
+}
+
+// ----- Verified buyer registry -----------------------------------------------
+
+#[test]
+fn supplier_cannot_invent_a_buyer_wallet() {
+    let s = Setup::new();
+    // The attack the registry exists for: the supplier makes a second wallet,
+    // names it as the buyer, and would confirm their own invoice.
+    let fake_buyer = Address::generate(&s.env);
+    assert_eq!(s.create_for(&fake_buyer, 1), Err(Error::BuyerNotVerified));
+}
+
+#[test]
+fn registered_buyer_must_accept_before_being_invoiced() {
+    let s = Setup::new();
+    let buyer = Address::generate(&s.env);
+    s.register(&buyer, "Lekki Retail Ltd");
+    assert_eq!(s.kola.buyer_profile(&buyer).status, BuyerStatus::Pending);
+    assert_eq!(s.create_for(&buyer, 1), Err(Error::BuyerNotVerified));
+
+    s.kola.accept_registration(&buyer);
+    let profile = s.kola.buyer_profile(&buyer);
+    assert_eq!(profile.status, BuyerStatus::Verified);
+    assert_eq!(profile.verified_at, Some(START));
+    assert_eq!(profile.name, s.text("Lekki Retail Ltd"));
+    assert!(s.create_for(&buyer, 1).is_ok());
+}
+
+#[test]
+fn registration_needs_the_admin_and_acceptance_needs_the_buyer() {
+    let s = Setup::new();
+    let buyer = Address::generate(&s.env);
+    s.register(&buyer, "Lekki Retail Ltd");
+    assert_eq!(s.last_signer(), s.admin);
+    s.kola.accept_registration(&buyer);
+    assert_eq!(s.last_signer(), buyer);
+
+    s.env.set_auths(&[]);
+    let other = Address::generate(&s.env);
+    assert!(s
+        .kola
+        .try_register_buyer(&other, &s.text("X Ltd"), &s.text("RC 1"), &s.text("NG"))
+        .is_err());
+}
+
+#[test]
+fn acceptance_requires_a_pending_registration() {
+    let s = Setup::new();
+    let unknown = Address::generate(&s.env);
+    assert_eq!(
+        s.kola.try_accept_registration(&unknown),
+        Err(Ok(Error::BuyerNotFound))
+    );
+    // Already verified in setup.
+    assert_eq!(
+        s.kola.try_accept_registration(&s.buyer),
+        Err(Ok(Error::InvalidStatus))
+    );
+}
+
+#[test]
+fn profile_details_are_validated() {
+    let s = Setup::new();
+    let buyer = Address::generate(&s.env);
+    let register = |name: &str, reg: &str, country: &str| {
+        s.kola
+            .try_register_buyer(&buyer, &s.text(name), &s.text(reg), &s.text(country))
+    };
+    let long_name = "N".repeat(81);
+    let long_reg = "R".repeat(33);
+
+    assert_eq!(register("", "RC 1", "NG"), Err(Ok(Error::InvalidProfile)));
+    assert_eq!(
+        register(&long_name, "RC 1", "NG"),
+        Err(Ok(Error::InvalidProfile))
+    );
+    assert_eq!(register("A Ltd", "", "NG"), Err(Ok(Error::InvalidProfile)));
+    assert_eq!(
+        register("A Ltd", &long_reg, "NG"),
+        Err(Ok(Error::InvalidProfile))
+    );
+    assert_eq!(
+        register("A Ltd", "RC 1", "NGA"),
+        Err(Ok(Error::InvalidProfile))
+    );
+    assert!(register("A Ltd", "RC 1", "GH").is_ok());
+}
+
+#[test]
+fn suspended_buyer_blocks_new_business_but_can_still_repay() {
+    let s = Setup::new();
+    let funded = s.create_funded(1);
+    let issued = s.create(2);
+    let confirmed = s.create_confirmed(3);
+    let to_reject = s.create(4);
+
+    s.kola.suspend_buyer(&s.buyer);
+    assert_eq!(s.last_signer(), s.admin);
+    assert_eq!(
+        s.kola.buyer_profile(&s.buyer).status,
+        BuyerStatus::Suspended
+    );
+
+    assert_eq!(s.create_for(&s.buyer, 5), Err(Error::BuyerNotVerified));
+    assert_eq!(
+        s.kola.try_confirm(&issued),
+        Err(Ok(Error::BuyerNotVerified))
+    );
+    assert_eq!(
+        s.kola.try_fund(&s.funder, &confirmed),
+        Err(Ok(Error::BuyerNotVerified))
+    );
+
+    // Exits still work.
+    s.kola.repay(&s.buyer, &funded);
+    s.kola.reject(&to_reject);
+}
+
+#[test]
+fn reinstating_a_buyer_needs_fresh_acceptance_and_keeps_its_record() {
+    let s = Setup::new();
+    let id = s.create_funded(1);
+    s.kola.repay(&s.buyer, &id);
+    s.kola.suspend_buyer(&s.buyer);
+
+    s.register(&s.buyer, "Mainland Foods Ltd");
+    assert_eq!(s.kola.buyer_profile(&s.buyer).status, BuyerStatus::Pending);
+    assert_eq!(s.create_for(&s.buyer, 2), Err(Error::BuyerNotVerified));
+
+    s.kola.accept_registration(&s.buyer);
+    assert!(s.create_for(&s.buyer, 2).is_ok());
+    assert_eq!(s.kola.buyer_record(&s.buyer).repaid_on_time, 1);
 }
