@@ -1,0 +1,27 @@
+:root {
+  --paper: #F7F5F0;
+  --sheet: #FFFDF8;
+  --ink: #1B1A17;
+  --ink-2: #4A4740;
+  --muted: #7A766C;
+  --faint: #A39E92;
+  --rule: #E2DDD2;
+  --rule-strong: #CFC8BA;
+  --wash: #EFEBE2;
+  --kola: #9C2B1C;
+  --kola-ink: #7E2214;
+  --kola-wash: #F4E6E1;
+  --ok: #2E5B3B;
+  --ok-wash: #E5EDE5;
+  --warn: #8A5A12;
+  --warn-wash: #F3EAD8;
+
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --serif: "IBM Plex Serif", Georgia, serif;
+
+  --radius: 5px;
+  --rail: 232px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);
+}

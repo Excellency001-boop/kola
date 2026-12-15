@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kola — screen mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F7F5F0;
+    --sheet: #FFFDF8;
+    --ink: #1B1A17;
+    --ink-2: #4A4740;
+    --muted: #7A766C;
+    --rule: #E2DDD2;
+    --rule-strong: #CFC8BA;
+    --wash: #EFEBE2;
+    --kola: #9C2B1C;
+    --kola-wash: #F4E6E1;
+    --ok: #2E5B3B;
+    --warn: #8A5A12;
+
+    --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --serif: "IBM Plex Serif", Georgia, serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #E9E5DC;
+    color: var(--ink);
+    font: 13px/1.5 var(--sans);
+    font-feature-settings: "tnum" 1;
+    -webkit-font-smoothing: antialiased;
+    padding: 40px 0 80px;
+  }
+  .num, .mono { font-family: var(--mono); font-feature-settings: "tnum" 1, "zero" 1; }
+  .mono { font-size: 12px; }
+  .muted { color: var(--muted); }
+  a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--rule-strong); }
+  a:hover { border-color: var(--ink); }
+
+  /* ---------- presentation chrome (not part of the product) ---------- */
+  .frame-label {
+    width: 1280px; margin: 0 auto 10px;
+    display: flex; justify-content: space-between; align-items: baseline;
+    font: 500 11px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2);
+  }
+  .frame-label span:last-child { text-transform: none; letter-spacing: 0; color: var(--muted); }
+  .frame {
+    width: 1280px; height: 800px; margin: 0 auto 56px;
+    background: var(--paper);
+    border: 1px solid var(--rule-strong);
+    display: grid; grid-template-columns: 232px 1fr;
+    overflow: hidden;
+  }
+
+  /* ---------- app shell ---------- */
+  .rail {
+    border-right: 1px solid var(--rule);
+    display: flex; flex-direction: column;
+    padding: 18px 0 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; padding: 0 20px 18px; }
+  .brand-mark { width: 14px; height: 14px; background: var(--kola); border-radius: 2px 7px 2px 7px; }
+  .brand-name { font: 600 15px var(--sans); letter-spacing: -.01em; }
+  .net { margin-left: auto; font: 500 10px var(--mono); color: var(--warn); border: 1px solid #DCC9A4; padding: 1px 5px; border-radius: 3px; letter-spacing: .03em; }
+
+  .acct { margin: 0 12px 18px; padding: 10px; border: 1px solid var(--rule); border-radius: 5px; background: var(--sheet); }
+  .acct-role { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .acct-name { font-weight: 500; margin-top: 2px; }
+  .acct-addr { font: 11px var(--mono); color: var(--muted); }
+
+  .nav { list-style: none; padding: 0 8px; }
+  .nav li { padding: 6px 12px; border-radius: 4px; color: var(--ink-2); display: flex; justify-content: space-between; }
+  .nav li.on { background: var(--wash); color: var(--ink); font-weight: 500; }
+  .nav li .count { font: 11px var(--mono); color: var(--muted); }
+  .nav-head { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 16px 20px 6px; }
+
+  .rail-foot { margin-top: auto; padding: 14px 20px 0; border-top: 1px solid var(--rule); font: 11px/1.7 var(--mono); color: var(--muted); }
+  .rail-foot b { font-weight: 500; color: var(--ink-2); }
+
+  .main { overflow: hidden; display: flex; flex-direction: column; }
+  .bar {
+    height: 52px; flex: none; border-bottom: 1px solid var(--rule);
+    display: flex; align-items: center; padding: 0 28px; gap: 14px;
+  }
+  .crumbs { color: var(--muted); }
+  .crumbs b { color: var(--ink); font-weight: 500; }
+  .bar .spacer { flex: 1; }
+  .ledger { font: 11px var(--mono); color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .ledger::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+
+  .content { padding: 26px 28px; overflow: hidden; flex: 1; }
+  h1 { font: 600 20px/1.2 var(--sans); letter-spacing: -.015em; }
+  .sub { color: var(--muted); margin-top: 4px; max-width: 640px; }
+  .head-row { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 22px; }
+
+  .btn {
+    font: 500 13px var(--sans); padding: 7px 14px; border-radius: 4px;
+    border: 1px solid var(--rule-strong); background: var(--sheet); color: var(--ink); cursor: default;
+  }
+  .btn.ink { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .btn.kola { background: var(--kola); color: #FFF8F3; border-color: var(--kola); }
+  .btn.wide { width: 100%; padding: 10px 14px; }
+  .kbd { font: 11px var(--mono); color: inherit; opacity: .6; margin-left: 8px; }
+
+  /* ---------- figures strip ---------- */
+  .figures { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); margin-bottom: 26px; }
+  .fig { padding: 12px 16px 14px 0; }
+  .fig + .fig { padding-left: 16px; border-left: 1px solid var(--rule); }
+  .fig-k { color: var(--muted); font-size: 12px; }
+  .fig-v { font: 500 22px/1.3 var(--mono); letter-spacing: -.02em; margin-top: 2px; }
+  .fig-v small { font-size: 13px; color: var(--muted); letter-spacing: 0; }
+  .fig-n { font-size: 12px; color: var(--muted); }
+
+  /* ---------- tables ---------- */
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .05em;
+    color: var(--muted); padding: 0 12px 8px 0; border-bottom: 1px solid var(--rule-strong);
+  }
+  td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th.r, td.r { text-align: right; }
+  tr.sel td { background: var(--sheet); }
+  tr.sel td:first-child { box-shadow: inset 2px 0 0 var(--kola); padding-left: 10px; }
+  .cell-2 { color: var(--muted); font-size: 12px; }
+
+  .st { display: inline-flex; align-items: center; gap: 7px; font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .05em; }
+  .st::before { content: ""; width: 7px; height: 7px; border-radius: 1px; background: currentColor; }
+  .st.issued { color: var(--muted); }
+  .st.issued::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+  .st.confirmed { color: var(--ink); }
+  .st.funded { color: var(--ok); }
+  .st.repaid { color: var(--ink-2); }
+  .st.repaid::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; border-radius: 50%; }
+  .st.rejected, .st.defaulted { color: var(--kola); }
+
+  .tx { font: 11px var(--mono); color: var(--muted); border-bottom: 1px dotted var(--rule-strong); }
+
+  /* ---------- invoice document ---------- */
+  .doc-wrap { display: grid; grid-template-columns: 1fr 360px; gap: 28px; height: 100%; }
+  .sheet {
+    background: var(--sheet); border: 1px solid var(--rule); box-shadow: 0 1px 0 var(--rule), 0 12px 24px -18px rgba(40,30,10,.25);
+    padding: 40px 48px; position: relative; font-family: var(--serif); font-size: 13px; overflow: hidden;
+  }
+  .sheet .num { font-family: var(--mono); }
+  .doc-top { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 20px; border-bottom: 2px solid var(--ink); }
+  .doc-co { font: 600 17px var(--serif); }
+  .doc-addr { color: var(--ink-2); font-size: 12px; line-height: 1.55; margin-top: 4px; }
+  .doc-title { text-align: right; }
+  .doc-title h2 { font: 400 26px var(--serif); letter-spacing: .14em; text-transform: uppercase; }
+  .doc-title .num { font-size: 12px; color: var(--ink-2); }
+  .doc-parties { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; padding: 18px 0; border-bottom: 1px solid var(--rule); }
+  .doc-k { font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .doc-lines { margin-top: 8px; }
+  .doc-lines th { font-family: var(--mono); border-bottom-color: var(--ink); padding-top: 14px; }
+  .doc-lines td { font-family: var(--serif); }
+  .doc-lines td.r { font-family: var(--mono); font-size: 12px; }
+  .doc-total { display: grid; grid-template-columns: 1fr 200px; margin-top: 14px; }
+  .doc-total dl { display: grid; grid-template-columns: 1fr auto; row-gap: 5px; font-size: 12px; }
+  .doc-total dd { font-family: var(--mono); text-align: right; }
+  .doc-total .grand { border-top: 2px solid var(--ink); padding-top: 7px; margin-top: 3px; font-weight: 600; font-size: 14px; }
+  .doc-foot { position: absolute; left: 48px; right: 48px; bottom: 30px; border-top: 1px solid var(--rule); padding-top: 10px; display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--muted); }
+
+  .seal { position: absolute; left: 64px; bottom: 62px; width: 168px; height: 168px; transform: rotate(-9deg); color: var(--kola); opacity: .9; mix-blend-mode: multiply; }
+
+  .panel { border: 1px solid var(--rule); background: var(--sheet); border-radius: 5px; }
+  .panel + .panel { margin-top: 14px; }
+  .panel-h { padding: 11px 16px; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; }
+  .panel-h h3 { font: 600 13px var(--sans); }
+  .panel-b { padding: 14px 16px; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; row-gap: 7px; font-size: 12px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { font-family: var(--mono); font-size: 12px; text-align: right; }
+
+  .tl { list-style: none; position: relative; }
+  .tl li { position: relative; padding: 0 0 14px 20px; }
+  .tl li::before { content: ""; position: absolute; left: 3px; top: 6px; width: 7px; height: 7px; background: var(--ink); border-radius: 1px; }
+  .tl li::after { content: ""; position: absolute; left: 6px; top: 16px; bottom: 0; width: 1px; background: var(--rule-strong); }
+  .tl li:last-child::after { display: none; }
+  .tl li.next::before { background: var(--sheet); box-shadow: inset 0 0 0 1.5px var(--muted); }
+  .tl li.next { color: var(--muted); padding-bottom: 0; }
+  .tl-t { display: flex; justify-content: space-between; font-weight: 500; }
+  .tl-t span { font: 11px var(--mono); color: var(--muted); font-weight: 400; }
+  .tl-m { font-size: 12px; color: var(--muted); }
+
+  /* ---------- funder ---------- */
+  .filters { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .chip { border: 1px solid var(--rule-strong); border-radius: 4px; padding: 4px 10px; font-size: 12px; color: var(--ink-2); background: var(--sheet); }
+  .chip b { font-weight: 500; color: var(--ink); }
+  .split { display: grid; grid-template-columns: 1fr 340px; gap: 24px; height: 100%; }
+  .rec { display: inline-flex; gap: 3px; vertical-align: middle; margin-right: 6px; }
+  .rec i { width: 5px; height: 11px; background: var(--ok); display: block; }
+  .rec i.l { background: var(--warn); }
+  .rec i.d { background: var(--kola); }
+  .yield { font-weight: 500; }
+
+  .quote { font-size: 13px; }
+  .quote-row { display: flex; justify-content: space-between; padding: 6px 0; }
+  .quote-row .num { font-size: 13px; }
+  .quote-row.sub-row { color: var(--muted); padding: 2px 0 2px 14px; font-size: 12px; }
+  .quote-row.sub-row .num { font-size: 12px; }
+  .quote-row.total { border-top: 1px solid var(--ink); margin-top: 6px; padding-top: 9px; font-weight: 600; }
+  .note { font-size: 12px; color: var(--muted); line-height: 1.55; }
+  .note strong { color: var(--ink-2); font-weight: 500; }
+  .grid-rec { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 10px 0 12px; }
+  .grid-rec div { padding: 8px 0; text-align: left; }
+  .grid-rec div + div { border-left: 1px solid var(--rule); padding-left: 10px; }
+  .grid-rec .num { font-size: 16px; font-weight: 500; display: block; }
+  .grid-rec span:last-child { font-size: 11px; color: var(--muted); }
+
+  /* ---------- buyer ---------- */
+  .verified { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border: 1px solid var(--rule); border-left: 3px solid var(--ok); background: var(--sheet); border-radius: 0 5px 5px 0; margin-bottom: 24px; }
+  .verified .tag { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--ok); }
+  .verified .meta { font-size: 12px; color: var(--muted); }
+  .verified .meta + .meta::before { content: "·"; margin-right: 16px; color: var(--rule-strong); }
+  .req { border: 1px solid var(--rule); background: var(--sheet); border-radius: 5px; margin-bottom: 12px; display: grid; grid-template-columns: 1fr 230px; }
+  .req-l { padding: 16px 18px; }
+  .req-r { border-left: 1px solid var(--rule); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+  .req-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .req-amt { font: 500 20px var(--mono); letter-spacing: -.02em; }
+  .req-facts { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; column-gap: 26px; margin-top: 12px; font-size: 12px; white-space: nowrap; }
+  .req-facts .doc-k { margin-bottom: 1px; }
+  .match { margin-top: 12px; font-size: 12px; display: flex; gap: 8px; align-items: center; color: var(--ink-2); }
+  .match .ok { color: var(--ok); font: 500 11px var(--mono); }
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row .btn { flex: 1; }
+  .warn-line { font-size: 11px; color: var(--muted); line-height: 1.45; }
+  .two { display: grid; grid-template-columns: 1fr 300px; gap: 24px; }
+  .section-h { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<!-- =============================================================== -->
+<!-- 01 · SUPPLIER · RECEIVABLES                                      -->
+<!-- =============================================================== -->
+<div class="frame-label"><span>01 — Supplier · Receivables</span><span>Sample data. Contract ID and buyer are the real testnet ones.</span></div>
+<section class="frame">
+  <aside class="rail">
+    <div class="brand"><div class="brand-mark"></div><div class="brand-name">Kola</div><div class="net">TESTNET</div></div>
+    <div class="acct">
+      <div class="acct-role">Supplier</div>
+      <div class="acct-name">Adeyemi Packaging Ltd</div>
+      <div class="acct-addr">GCXQ…K4Q2</div>
+    </div>
+    <ul class="nav">
+      <li class="on">Receivables <span class="count">7</span></li>
+      <li>New invoice</li>
+      <li>Activity</li>
+    </ul>
+    <div class="nav-head">Switch role</div>
+    <ul class="nav">
+      <li>Buyer</li>
+      <li>Funder</li>
+    </ul>
+    <div class="rail-foot">
+      Contract <b>CDC3…XYS7</b><br>
+      WASM <b>113b34…3b13</b><br>
+      Immutable · no admin upgrade
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="bar">
+      <div class="crumbs"><b>Receivables</b></div>
+      <div class="spacer"></div>
+      <div class="ledger">Ledger 1,284,317 · synced 4s ago</div>
+    </div>
+    <div class="content">
+      <div class="head-row">
+        <div>
+          <h1>Receivables</h1>
+          <p class="sub">Invoices you have issued on Kola. A buyer must confirm an invoice before any funder can pay you for it.</p>
+        </div>
+        <button class="btn ink">New invoice <span class="kbd">N</span></button>
+      </div>
+
+      <div class="figures">
+        <div class="fig"><div class="fig-k">Awaiting buyer</div><div class="fig-v">$12,400<small>.00</small></div><div class="fig-n">2 invoices</div></div>
+        <div class="fig"><div class="fig-k">Confirmed, not funded</div><div class="fig-v">$4,800<small>.00</small></div><div class="fig-n">1 invoice · fundable now</div></div>
+        <div class="fig"><div class="fig-k">Funded, buyer yet to repay</div><div class="fig-v">$10,000<small>.00</small></div><div class="fig-n">1 invoice · due 13 Feb</div></div>
+        <div class="fig"><div class="fig-k">Received early, this quarter</div><div class="fig-v">$27,140<small>.50</small></div><div class="fig-n">3 invoices · avg 2.6% discount</div></div>
+      </div>
+
+      <table>
+        <thead><tr>
+          <th style="width:140px">Invoice</th><th>Buyer</th><th class="r">Face value</th><th class="r">Ask</th><th class="r">Due</th><th style="width:130px">Status</th><th style="width:220px">Last on-chain event</th>
+        </tr></thead>
+        <tbody>
+          <tr><td class="num">INV-2026-0171</td><td>Mainland Foods Ltd<div class="cell-2">Apapa, Lagos</div></td><td class="r num">7,600.00</td><td class="r num">97.5%</td><td class="r num">28 Feb 2027</td><td><span class="st issued">Issued</span></td><td>Created · <span class="tx">a41f…09c2</span><div class="cell-2">2 min ago</div></td></tr>
+          <tr><td class="num">INV-2026-0168</td><td>Kano Agro Mills Ltd<div class="cell-2">Kano</div></td><td class="r num">4,800.00</td><td class="r num">98.0%</td><td class="r num">14 Mar 2027</td><td><span class="st issued">Issued</span></td><td>Created · <span class="tx">77e0…b1d4</span><div class="cell-2">3 hours ago</div></td></tr>
+          <tr class="sel"><td class="num">INV-2026-0157</td><td>Mainland Foods Ltd<div class="cell-2">Apapa, Lagos</div></td><td class="r num">4,800.00</td><td class="r num">98.0%</td><td class="r num">14 Mar 2027</td><td><span class="st confirmed">Confirmed</span></td><td>Buyer confirmed · <span class="tx">5c3a…e810</span><div class="cell-2">Yesterday, 16:02</div></td></tr>
+          <tr><td class="num">INV-2026-0142</td><td>Mainland Foods Ltd<div class="cell-2">Apapa, Lagos</div></td><td class="r num">10,000.00</td><td class="r num">97.0%</td><td class="r num">13 Feb 2027</td><td><span class="st funded">Funded</span></td><td>Funded, you received $9,650 · <span class="tx">1e96…7a3b</span><div class="cell-2">15 Dec, 09:41</div></td></tr>
+          <tr><td class="num">INV-2026-0163</td><td>Mainland Foods Ltd<div class="cell-2">Apapa, Lagos</div></td><td class="r num">2,250.00</td><td class="r num">97.0%</td><td class="r num">—</td><td><span class="st rejected">Rejected</span></td><td>Buyer rejected · <span class="tx">c0d2…4e17</span><div class="cell-2">Document released for reuse</div></td></tr>
+          <tr><td class="num">INV-2026-0119</td><td>Kano Agro Mills Ltd<div class="cell-2">Kano</div></td><td class="r num">12,000.00</td><td class="r num">96.5%</td><td class="r num">30 Nov 2026</td><td><span class="st repaid">Repaid</span></td><td>Repaid on time · <span class="tx">043c…d95e</span><div class="cell-2">29 Nov</div></td></tr>
+          <tr><td class="num">INV-2026-0104</td><td>Mainland Foods Ltd<div class="cell-2">Apapa, Lagos</div></td><td class="r num">5,500.00</td><td class="r num">98.0%</td><td class="r num">15 Nov 2026</td><td><span class="st repaid">Repaid</span></td><td>Repaid on time · <span class="tx">8a11…2f60</span><div class="cell-2">14 Nov</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<!-- 02 · INVOICE DETAIL                                               -->
+<!-- =============================================================== -->
+<div class="frame-label"><span>02 — Invoice, as a document</span><span>The seal appears when the buyer signs the confirmation on-chain.</span></div>
+<section class="frame">
+  <aside class="rail">
+    <div class="brand"><div class="brand-mark"></div><div class="brand-name">Kola</div><div class="net">TESTNET</div></div>
+    <div class="acct">
+      <div class="acct-role">Supplier</div>
+      <div class="acct-name">Adeyemi Packaging Ltd</div>
+      <div class="acct-addr">GCXQ…K4Q2</div>
+    </div>
+    <ul class="nav">
+      <li class="on">Receivables <span class="count">7</span></li>
+      <li>New invoice</li>
+      <li>Activity</li>
+    </ul>
+    <div class="rail-foot">
+      Contract <b>CDC3…XYS7</b><br>
+      WASM <b>113b34…3b13</b><br>
+      Immutable · no admin upgrade
+    </div>
+  </aside>
+  <div class="main">
+    <div class="bar">
+      <div class="crumbs">Receivables / <b>INV-2026-0142</b></div>
+      <div class="spacer"></div>
+      <button class="btn">Copy link</button>
+      <button class="btn">View on stellar.expert ↗</button>
+    </div>
+    <div class="content">
+      <div class="doc-wrap">
+        <article class="sheet">
+          <div class="doc-top">
+            <div>
+              <div class="doc-co">Adeyemi Packaging Ltd</div>
+              <div class="doc-addr">14 Oba Akran Avenue, Ikeja<br>Lagos, Nigeria · RC 0000000</div>
+            </div>
+            <div class="doc-title">
+              <h2>Invoice</h2>
+              <div class="num">INV-2026-0142</div>
+              <div class="num">Issued 15 Dec 2026</div>
+            </div>
+          </div>
+          <div class="doc-parties">
+            <div><div class="doc-k">Bill to</div>Mainland Foods Ltd<br><span class="muted">Wharf Road, Apapa, Lagos</span></div>
+            <div><div class="doc-k">Purchase order</div><span class="num">PO-MF-88213</span><br><span class="muted">Delivered 12 Dec 2026</span></div>
+            <div><div class="doc-k">Payment due</div><span class="num">13 Feb 2027</span><br><span class="muted">Net 60</span></div>
+          </div>
+          <table class="doc-lines">
+            <thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit</th><th class="r">Amount</th></tr></thead>
+            <tbody>
+              <tr><td>Corrugated cartons, 5-ply, 400×300×300 mm, printed 2 colours</td><td class="r">12,000</td><td class="r">0.62</td><td class="r">7,440.00</td></tr>
+              <tr><td>Divider inserts, 24-cell, kraft</td><td class="r">12,000</td><td class="r">0.18</td><td class="r">2,160.00</td></tr>
+              <tr><td>Delivery to Apapa warehouse, 3 trips</td><td class="r">3</td><td class="r">133.33</td><td class="r">400.00</td></tr>
+            </tbody>
+          </table>
+          <div class="doc-total">
+            <div></div>
+            <dl>
+              <dt>Subtotal</dt><dd>10,000.00</dd>
+              <dt>VAT</dt><dd>exempt</dd>
+              <dt class="grand">Total (USD)</dt><dd class="grand">10,000.00</dd>
+            </dl>
+          </div>
+
+          <svg class="seal" viewBox="0 0 200 200" aria-label="Confirmed by buyer on Stellar">
+            <defs><path id="ring" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs>
+            <circle cx="100" cy="100" r="94" fill="none" stroke="currentColor" stroke-width="3"/>
+            <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="1"/>
+            <circle cx="100" cy="100" r="58" fill="none" stroke="currentColor" stroke-width="1"/>
+            <text font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="2.6" fill="currentColor">
+              <textPath href="#ring">CONFIRMED BY BUYER · MAINLAND FOODS LTD · </textPath>
+            </text>
+            <text x="100" y="92" text-anchor="middle" font-family="IBM Plex Serif" font-size="22" font-weight="600" fill="currentColor">15 DEC</text>
+            <text x="100" y="112" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="currentColor">2026 · 10:12Z</text>
+            <text x="100" y="130" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" fill="currentColor">L 1,281,904</text>
+          </svg>
+
+          <div class="doc-foot">
+            <span>sha256 9f2c4e7a…b80d41e3 · locked on Kola</span>
+            <span>Page 1 of 1</span>
+          </div>
+        </article>
+
+        <div>
+          <div class="panel">
+            <div class="panel-h"><h3>On-chain record</h3><span class="st funded">Funded</span></div>
+            <div class="panel-b">
+              <dl class="kv">
+                <dt>Invoice ID</dt><dd>#1</dd>
+                <dt>Face value</dt><dd>10,000.00 KUSD</dd>
+                <dt>Ask</dt><dd>97.00% of face</dd>
+                <dt>You received</dt><dd>9,650.00</dd>
+                <dt>Kola fee</dt><dd>50.00 (0.50%)</dd>
+                <dt>Funder</dt><dd>GBN7…2WQF</dd>
+                <dt>Document</dt><dd>9f2c4e7a…b80d</dd>
+              </dl>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><h3>History</h3><span class="mono muted">from contract events</span></div>
+            <div class="panel-b">
+              <ol class="tl">
+                <li><div class="tl-t">Created by supplier <span>09:58</span></div><div class="tl-m">Document hash locked · <span class="tx">e2a9…41b0</span></div></li>
+                <li><div class="tl-t">Confirmed by buyer <span>10:12</span></div><div class="tl-m">Mainland Foods Ltd · verified buyer · <span class="tx">5b77…8d36</span></div></li>
+                <li><div class="tl-t">Funded <span>10:31</span></div><div class="tl-m">9,650.00 to you, 50.00 fee · <span class="tx">1e96…7a3b</span></div></li>
+                <li class="next"><div class="tl-t">Buyer repays 10,000.00 to funder <span>13 Feb</span></div><div class="tl-m">In 58 days. Paid straight to the funder, Kola never holds it.</div></li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<!-- 03 · FUNDER · MARKET                                              -->
+<!-- =============================================================== -->
+<div class="frame-label"><span>03 — Funder · Confirmed invoices</span><span>Only buyer-confirmed invoices are listed. Buyer record is read from the contract.</span></div>
+<section class="frame">
+  <aside class="rail">
+    <div class="brand"><div class="brand-mark"></div><div class="brand-name">Kola</div><div class="net">TESTNET</div></div>
+    <div class="acct">
+      <div class="acct-role">Funder</div>
+      <div class="acct-name">Iroko Capital (pilot)</div>
+      <div class="acct-addr">GBN7…2WQF · 48,212.40 KUSD</div>
+    </div>
+    <ul class="nav">
+      <li class="on">Confirmed invoices <span class="count">4</span></li>
+      <li>Portfolio <span class="count">3</span></li>
+      <li>Activity</li>
+    </ul>
+    <div class="nav-head">Switch role</div>
+    <ul class="nav">
+      <li>Supplier</li>
+      <li>Buyer</li>
+    </ul>
+    <div class="rail-foot">
+      Contract <b>CDC3…XYS7</b><br>
+      WASM <b>113b34…3b13</b><br>
+      Immutable · no admin upgrade
+    </div>
+  </aside>
+  <div class="main">
+    <div class="bar">
+      <div class="crumbs"><b>Confirmed invoices</b></div>
+      <div class="spacer"></div>
+      <div class="ledger">Ledger 1,284,317 · synced 4s ago</div>
+    </div>
+    <div class="content">
+      <div class="split">
+        <div>
+          <div class="head-row" style="margin-bottom:16px">
+            <div>
+              <h1>Confirmed invoices</h1>
+              <p class="sub">Each one is confirmed on-chain by a verified buyer. You pay the price now and the buyer pays you face value on the due date.</p>
+            </div>
+          </div>
+          <div class="filters">
+            <span class="chip">Buyer <b>Any</b></span>
+            <span class="chip">Tenor <b>≤ 90 days</b></span>
+            <span class="chip">Sort <b>Yield, high to low</b></span>
+          </div>
+          <table>
+            <thead><tr>
+              <th>Buyer · record</th><th>Supplier</th><th class="r">Face</th><th class="r">You pay</th><th class="r">Tenor</th><th class="r">Yield p.a.</th>
+            </tr></thead>
+            <tbody>
+              <tr class="sel"><td>Mainland Foods Ltd<div class="cell-2"><span class="rec"><i></i><i></i><i></i><i></i><i class="l"></i></span>4 on time · 1 late</div></td><td>Adeyemi Packaging<div class="cell-2 num">INV-2026-0157</div></td><td class="r num">4,800.00</td><td class="r num">4,704.00</td><td class="r num">89 d</td><td class="r num yield">8.4%</td></tr>
+              <tr><td>Kano Agro Mills Ltd<div class="cell-2"><span class="rec"><i></i><i></i><i></i><i></i><i></i><i></i></span>6 on time</div></td><td>Sahel Polybags<div class="cell-2 num">SP/24/0931</div></td><td class="r num">18,500.00</td><td class="r num">18,037.50</td><td class="r num">74 d</td><td class="r num yield">12.6%</td></tr>
+              <tr><td>Ibadan Bottling Co<div class="cell-2"><span class="rec"><i></i><i></i></span>2 on time</div></td><td>Ola Logistics<div class="cell-2 num">OL-0412</div></td><td class="r num">3,200.00</td><td class="r num">3,104.00</td><td class="r num">61 d</td><td class="r num yield">18.5%</td></tr>
+              <tr><td>Accra Grain Traders<div class="cell-2"><span class="muted">No history yet</span></div></td><td>Tema Sacks Ltd<div class="cell-2 num">TS-2026-077</div></td><td class="r num">9,000.00</td><td class="r num">8,640.00</td><td class="r num">88 d</td><td class="r num yield">17.3%</td></tr>
+            </tbody>
+          </table>
+          <p class="note" style="margin-top:14px">Yield is the discount annualised on the price you pay. It assumes the buyer repays on the due date. Late payments still reach you; defaults are recorded against the buyer permanently.</p>
+        </div>
+
+        <div>
+          <div class="panel">
+            <div class="panel-h"><h3>Fund INV-2026-0157</h3><span class="st confirmed">Confirmed</span></div>
+            <div class="panel-b">
+              <div class="quote">
+                <div class="quote-row"><span>You pay now</span><span class="num">4,704.00</span></div>
+                <div class="quote-row sub-row"><span>to Adeyemi Packaging</span><span class="num">4,680.00</span></div>
+                <div class="quote-row sub-row"><span>Kola fee, 0.50% of face</span><span class="num">24.00</span></div>
+                <div class="quote-row"><span>Buyer pays you, 14 Mar 2027</span><span class="num">4,800.00</span></div>
+                <div class="quote-row total"><span>Your return</span><span class="num">+96.00 · 2.04%</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><h3>Mainland Foods Ltd</h3><span class="mono" style="color:var(--ok)">VERIFIED</span></div>
+            <div class="panel-b">
+              <div class="note">RC 0000000 · Nigeria · onboarded 15 Dec 2026. Accepted from its own wallet <span class="tx">GAF3…VUR4Y</span>.</div>
+              <div class="grid-rec">
+                <div><span class="num">4</span><span>on time</span></div>
+                <div><span class="num">1</span><span>late</span></div>
+                <div><span class="num" style="color:var(--kola)">0</span><span>default</span></div>
+                <div><span class="num">1</span><span>rejected</span></div>
+              </div>
+              <div class="note">$38,300 repaid through Kola. Record written by the contract, not by Kola staff.</div>
+            </div>
+          </div>
+          <div style="margin-top:14px">
+            <button class="btn kola wide">Fund for 4,704.00 KUSD</button>
+            <p class="note" style="margin-top:8px; text-align:center">Your wallet signs one transaction. Funds go straight to the supplier.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<!-- 04 · BUYER · CONFIRM                                              -->
+<!-- =============================================================== -->
+<div class="frame-label"><span>04 — Buyer · Invoices to confirm</span><span>The one action that makes an invoice fundable.</span></div>
+<section class="frame">
+  <aside class="rail">
+    <div class="brand"><div class="brand-mark"></div><div class="brand-name">Kola</div><div class="net">TESTNET</div></div>
+    <div class="acct">
+      <div class="acct-role">Buyer</div>
+      <div class="acct-name">Mainland Foods Ltd</div>
+      <div class="acct-addr">GAF3…VUR4Y</div>
+    </div>
+    <ul class="nav">
+      <li class="on">To confirm <span class="count">2</span></li>
+      <li>Payables <span class="count">3</span></li>
+      <li>Our record</li>
+    </ul>
+    <div class="nav-head">Switch role</div>
+    <ul class="nav">
+      <li>Supplier</li>
+      <li>Funder</li>
+    </ul>
+    <div class="rail-foot">
+      Contract <b>CDC3…XYS7</b><br>
+      WASM <b>113b34…3b13</b><br>
+      Immutable · no admin upgrade
+    </div>
+  </aside>
+  <div class="main">
+    <div class="bar">
+      <div class="crumbs"><b>To confirm</b></div>
+      <div class="spacer"></div>
+      <div class="ledger">Ledger 1,284,317 · synced 4s ago</div>
+    </div>
+    <div class="content">
+      <div class="head-row" style="margin-bottom:16px">
+        <div>
+          <h1>Invoices to confirm</h1>
+          <p class="sub">Suppliers have issued these to Mainland Foods Ltd. Confirm only what you received and agree to pay. Reject anything you don't recognise.</p>
+        </div>
+      </div>
+
+      <div class="verified">
+        <span class="tag">Verified buyer</span>
+        <span class="meta">Registered by Kola · <span class="tx">2db3…e81c</span></span>
+        <span class="meta">Accepted from this wallet · <span class="tx">8d9c…f2a0</span></span>
+        <span class="meta">RC 0000000 · NG</span>
+      </div>
+
+      <div class="two">
+        <div>
+          <div class="section-h"><span>Awaiting your decision</span><span>2</span></div>
+
+          <div class="req">
+            <div class="req-l">
+              <div class="req-top">
+                <div><b>Adeyemi Packaging Ltd</b> <span class="muted">· INV-2026-0171</span></div>
+                <div class="req-amt">$7,600.00</div>
+              </div>
+              <div class="req-facts">
+                <div><div class="doc-k">PO</div><span class="num">PO-MF-88347</span></div>
+                <div><div class="doc-k">Issued</div><span class="num">16 Dec 2026</span></div>
+                <div><div class="doc-k">Due</div><span class="num">28 Feb 2027</span></div>
+                <div><div class="doc-k">Document</div><span class="num">3e71…aa90</span></div>
+              </div>
+              <div class="match"><span class="ok">✓ HASH MATCHES</span> the PDF you uploaded from your ERP</div>
+            </div>
+            <div class="req-r">
+              <div class="btn-row"><button class="btn">Reject</button><button class="btn ink">Confirm</button></div>
+              <div class="warn-line">Confirming can't be undone. You will owe $7,600.00 on 28 Feb to whoever funds this invoice.</div>
+            </div>
+          </div>
+
+          <div class="req">
+            <div class="req-l">
+              <div class="req-top">
+                <div><b>Ikorodu Plastics Ltd</b> <span class="muted">· IPL/1209</span></div>
+                <div class="req-amt">$3,150.00</div>
+              </div>
+              <div class="req-facts">
+                <div><div class="doc-k">PO</div><span class="num muted">none given</span></div>
+                <div><div class="doc-k">Issued</div><span class="num">16 Dec 2026</span></div>
+                <div><div class="doc-k">Due</div><span class="num">15 Jan 2027</span></div>
+                <div><div class="doc-k">Document</div><span class="num">b04d…19e7</span></div>
+              </div>
+              <div class="match" style="color:var(--kola)"><span class="mono">✕ NO MATCHING PO</span><span class="muted">First invoice from this supplier</span></div>
+            </div>
+            <div class="req-r">
+              <div class="btn-row"><button class="btn">Reject</button><button class="btn ink">Confirm</button></div>
+              <div class="warn-line">Confirming can't be undone. You will owe $3,150.00 on 15 Jan to whoever funds this invoice.</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-h"><span>Your record on Kola</span><span>public</span></div>
+          <div class="panel">
+            <div class="panel-b">
+              <div class="grid-rec" style="margin-top:0">
+                <div><span class="num">4</span><span>on time</span></div>
+                <div><span class="num">1</span><span>late</span></div>
+                <div><span class="num">0</span><span>default</span></div>
+                <div><span class="num">1</span><span>rejected</span></div>
+              </div>
+              <p class="note">Funders see this before they price your suppliers' invoices. Paying on time makes your suppliers' cash cheaper.</p>
+            </div>
+          </div>
+          <div class="section-h" style="margin-top:22px"><span>Next payments</span><span>3</span></div>
+          <table>
+            <tbody>
+              <tr><td>Adeyemi Packaging<div class="cell-2 num">INV-2026-0142</div></td><td class="r num">10,000.00<div class="cell-2">13 Feb</div></td></tr>
+              <tr><td>Adeyemi Packaging<div class="cell-2 num">INV-2026-0157</div></td><td class="r num">4,800.00<div class="cell-2">14 Mar</div></td></tr>
+              <tr><td>Lekki Cold Chain<div class="cell-2 num">LCC-5520</div></td><td class="r num">2,940.00<div class="cell-2">21 Mar</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

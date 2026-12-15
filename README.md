@@ -5,7 +5,7 @@
 A supplier registers an invoice against a verified buyer. The buyer confirms the debt on-chain. A funder pays the supplier early at a discount, and the buyer repays the funder at maturity, all through one Soroban contract that never holds funds.
 
 > **Status: in development for Stellar Hacks: Full Orbit (Dec 14–29, 2026).**
-> The contract is deployed on testnet and verified end to end. The web app is not built yet.
+> The contract is deployed on testnet and verified end to end. The web app runs against it locally (live link to follow).
 > Nothing below is claimed unless you can check it.
 
 ## Verify in 5 minutes
@@ -29,11 +29,21 @@ stellar contract fetch --network testnet \
 shasum -a 256 deployed.wasm target/wasm32v1-none/release/kola.wasm   # same hash twice
 ```
 
-**2. A recorded run of every path** ([deployments/demo-run.md](deployments/demo-run.md))
+**2. Use the app on the live contract** ([web/](web/))
+
+```bash
+cd web && npm ci && npm run dev     # http://localhost:5173
+```
+
+It reads everything straight from the contract over Stellar RPC: invoices from contract storage, history from contract events. There is no backend database. It opens on a seeded book of real invoices ([deployments/testnet-seed.md](deployments/testnet-seed.md)). Open any invoice and drop the matching file from [demo/invoices/](demo/invoices/) into "Check a copy": its SHA-256 matches the on-chain hash.
+
+With any Stellar wallet (Freighter, xBull, Lobstr…) on testnet you can fund confirmed invoices and issue your own. **Try the whole flow yourself** creates a supplier, buyer and funder in your browser and runs all three parts with real transactions. That needs the sandbox desk (below), which holds the admin and test-dollar keys server-side.
+
+**3. A recorded run of every path** ([deployments/demo-run.md](deployments/demo-run.md))
 
 Every lifecycle step as a real testnet transaction: buyer onboarding, an invoice financed and repaid on time, a dispute, a default followed by a late repayment, and each fraud guard refusing what it should.
 
-**3. Produce your own evidence**
+**4. Produce your own evidence**
 
 ```bash
 make demo
@@ -89,6 +99,21 @@ make build   # optimised contract WASM (needs stellar-cli: soroban-sdk 30 builds
 make demo    # full lifecycle on testnet, see above
 ```
 
+The web app needs Node 20+:
+
+```bash
+cd web
+npm ci
+npm run dev        # app on http://localhost:5173
+npm test           # pricing and amount maths, checked against the contract's numbers
+npm run lint       # eslint, typescript strict
+npm run build      # production bundle
+```
+
+### The sandbox desk
+
+On Kola only the admin can register a buyer, after checking the company off-chain, and only the issuer can create test dollars. So that one person can play every role on testnet, [`web/server/sandbox.ts`](web/server/sandbox.ts) does those two things on request. It registers test buyers with a `SANDBOX-` registration ID and a "(sandbox)" name, and sends 25,000 KUSD to accounts holding under 10,000. The buyer still accepts its registration from its own key, so the two-signature model is unchanged. The desk runs as a Vercel function in production and inside `npm run dev` locally. It reads `KOLA_ADMIN_SECRET` and `KOLA_ISSUER_SECRET` from the environment (see [`web/.env.example`](web/.env.example)); without them the rest of the app still works.
+
 ## Repository layout
 
 ```text
@@ -99,14 +124,23 @@ contracts/kola/src/
   events.rs   one event per state change
   errors.rs   stable error codes
   test.rs     unit tests
-scripts/demo.sh        end-to-end run on testnet
-demo/invoices/         sample invoices (fictional companies) hashed by the demo
-deployments/           deployed contract IDs and a recorded demo run
+scripts/demo.sh        end-to-end run on testnet with a fresh contract
+scripts/seed-testnet.sh  the seeded book on the public contract
+demo/invoices/         sample invoices (fictional companies); their hashes are on-chain
+deployments/           deployed contract IDs, the seed and a recorded demo run
+web/src/
+  contract/   the only code that talks to the chain: reads, writes, events, errors
+  data/       queries over contract state (polling, no backend)
+  wallet/     wallet kit and in-browser test accounts
+  screens/    supplier, buyer, funder, invoice document, activity
+  ui/ styles/ components and the design system (IBM Plex, no UI framework)
+web/server/sandbox.ts  testnet-only onboarding desk (see above)
 ```
 
 ## Stack
 
-Rust 1.100.1 · soroban-sdk 30.0.0 · stellar-cli 30.0.1
+Contract: Rust 1.100.1 · soroban-sdk 30.0.0 · stellar-cli 30.0.1
+Web: React 19 · TypeScript (strict) · Vite · TanStack Query · @stellar/stellar-sdk 16 with bindings generated from the deployed contract · Stellar Wallets Kit
 
 ## License
 

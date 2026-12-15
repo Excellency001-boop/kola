@@ -1,0 +1,28 @@
+/**
+ * Network and contract settings. Defaults point at the public testnet
+ * deployment recorded in deployments/testnet.json; override with VITE_* vars.
+ */
+const env = import.meta.env;
+
+export const config = {
+  rpcUrl: env.VITE_RPC_URL ?? "https://soroban-testnet.stellar.org",
+  horizonUrl: env.VITE_HORIZON_URL ?? "https://horizon-testnet.stellar.org",
+  friendbotUrl: "https://friendbot.stellar.org",
+  networkPassphrase: "Test SDF Network ; September 2015",
+  explorer: "https://stellar.expert/explorer/testnet",
+  kolaId: env.VITE_KOLA_CONTRACT_ID ?? "CDC3372SOEBIGCDTQVZIW3LYAA4UV4GZVH3UWOZGWV5P4TW5LWP7XYS7",
+  token: {
+    code: "KUSD",
+    issuer: "GAHMOCWQZNZA2JRHDNVFWGM2GQRLHW747MZBMV6XQ4AF3BOJJ3FNQLTX",
+    contractId: "CAJADFWDUHVUVMSE4MJHSRNTTBXCRAHXYSECN5GLCAWLREFPJFBWFYGM",
+    decimals: 7,
+  },
+  wasmSha256: "113b3492e49ba0e38ee4faafa3dedae4b385a865857d5b4d7579029e4b4d3b13",
+  /** Sandbox onboarding endpoint (registers test buyers, sends test KUSD). */
+  opsUrl: env.VITE_OPS_URL ?? "/api/sandbox",
+} as const;
+
+export const links = {
+  tx: (hash: string) => `${config.explorer}/tx/${hash}`,
+  account: (address: string) => `${config.explorer}/${address.startsWith("C") ? "contract" : "account"}/${address}`,
+};

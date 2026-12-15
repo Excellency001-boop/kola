@@ -1,0 +1,111 @@
+/**
+ * Transaction tray: every write shows its real progress, from the wallet
+ * prompt to the ledger it landed in, with the explorer link.
+ */
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import type { Signer, Receipt } from "../contract/kola";
+import { toKolaError } from "../contract/errors";
+import { links } from "../config";
+import { shortHash } from "../lib/address";
+
+type Phase = "signing" | "submitting" | "done" | "failed";
+
+interface TxItem {
+  id: number;
+  title: string;
+  phase: Phase;
+  hash?: string;
+  error?: string;
+}
+
+interface TxValue {
+  run<T>(title: string, signer: Signer, action: (s: Signer) => Promise<Receipt<T>>): Promise<Receipt<T> | null>;
+}
+
+const TxContext = createContext<TxValue | null>(null);
+let nextId = 1;
+
+export function TxProvider({ children }: { children: ReactNode }) {
+  const [items, setItems] = useState<TxItem[]>([]);
+  const qc = useQueryClient();
+
+  const update = useCallback((id: number, patch: Partial<TxItem>) => {
+    setItems((all) => all.map((i) => (i.id === id ? { ...i, ...patch } : i)));
+  }, []);
+
+  const dismiss = useCallback((id: number) => setItems((all) => all.filter((i) => i.id !== id)), []);
+
+  const value = useMemo<TxValue>(
+    () => ({
+      async run(title, signer, action) {
+        const id = nextId++;
+        setItems((all) => [...all.slice(-3), { id, title, phase: "submitting" }]);
+        // Know when the wallet is asked to sign, so the tray can say so.
+        const watched: Signer = {
+          address: signer.address,
+          sign: async (xdr, address) => {
+            update(id, { phase: "signing" });
+            const signed = await signer.sign(xdr, address);
+            update(id, { phase: "submitting" });
+            return signed;
+          },
+        };
+        try {
+          const receipt = await action(watched);
+          update(id, { phase: "done", hash: receipt.hash });
+          setTimeout(() => dismiss(id), 9000);
+          await qc.invalidateQueries();
+          return receipt;
+        } catch (err) {
+          update(id, { phase: "failed", error: toKolaError(err).message });
+          return null;
+        }
+      },
+    }),
+    [qc, update, dismiss],
+  );
+
+  return (
+    <TxContext.Provider value={value}>
+      {children}
+      <div className="tray" role="status" aria-live="polite">
+        {items.map((item) => (
+          <div key={item.id} className={`tray-item ${item.phase}`}>
+            <span className="tray-mark" aria-hidden />
+            <div className="tray-body">
+              <div className="tray-title">{item.title}</div>
+              <div className="tray-sub">
+                {item.phase === "signing" && "Waiting for your signature"}
+                {item.phase === "submitting" && "Simulating and submitting to Stellar"}
+                {item.phase === "done" &&
+                  (item.hash ? (
+                    <>
+                      Confirmed ·{" "}
+                      <a href={links.tx(item.hash)} target="_blank" rel="noreferrer">
+                        {shortHash(item.hash)} ↗
+                      </a>
+                    </>
+                  ) : (
+                    "Confirmed"
+                  ))}
+                {item.phase === "failed" && item.error}
+              </div>
+            </div>
+            {(item.phase === "done" || item.phase === "failed") && (
+              <button className="tray-close" onClick={() => dismiss(item.id)} aria-label="Dismiss">
+                ×
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </TxContext.Provider>
+  );
+}
+
+export function useTx(): TxValue {
+  const value = useContext(TxContext);
+  if (!value) throw new Error("useTx outside TxProvider");
+  return value;
+}
