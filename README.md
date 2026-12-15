@@ -111,6 +111,8 @@ npm run lint       # eslint, typescript strict
 npm run build      # production bundle
 ```
 
+The live app deploys from `main` through Vercel's GitHub integration (project root: `web/`).
+
 ### The sandbox desk
 
 On Kola only the admin can register a buyer, after checking the company off-chain, and only the issuer can create test dollars. So that one person can play every role on testnet, [`web/server/sandbox.ts`](web/server/sandbox.ts) does those two things on request. It registers test buyers with a `SANDBOX-` registration ID and a "(sandbox)" name, and sends 25,000 KUSD to accounts holding under 10,000. The buyer still accepts its registration from its own key, so the two-signature model is unchanged. The desk runs as a Vercel function in production and inside `npm run dev` locally. It reads `KOLA_ADMIN_SECRET` and `KOLA_ISSUER_SECRET` from the environment (see [`web/.env.example`](web/.env.example)); without them the rest of the app still works.
