@@ -1,0 +1,14 @@
+TAX INVOICE                                        INV-2026-0171
+(Fictional company and figures. Sample document for the Kola demo.)
+
+From      Adeyemi Packaging Ltd, Plot 14 Industrial Ave, Ikeja, Lagos
+Bill to   Mainland Foods Ltd, Accounts Payable, Apapa, Lagos
+Issued    15 Dec 2026
+Terms     Net 75
+
+  Item                                   Qty      Unit price      Amount
+  Corrugated cartons, 5-ply, 40x30x30   6,000        $0.95       $5,700.00
+  Divider inserts, 24-cell, kraft        9,500        $0.20       $1,900.00
+
+                                              Total due     $7,600.00
+Pay to the order of the holder of this invoice on Kola.

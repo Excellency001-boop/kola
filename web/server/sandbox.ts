@@ -12,7 +12,7 @@
  */
 import { BASE_FEE, Horizon, Keypair, Operation, StrKey, TransactionBuilder, Asset, rpc } from "@stellar/stellar-sdk";
 import { basicNodeSigner } from "@stellar/stellar-sdk/contract";
-import { Client } from "../src/contract/generated";
+import { Client } from "../src/contract/generated.js";
 
 const RPC_URL = process.env.KOLA_RPC_URL ?? "https://soroban-testnet.stellar.org";
 const HORIZON_URL = "https://horizon-testnet.stellar.org";

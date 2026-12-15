@@ -5,7 +5,8 @@
 A supplier registers an invoice against a verified buyer. The buyer confirms the debt on-chain. A funder pays the supplier early at a discount, and the buyer repays the funder at maturity, all through one Soroban contract that never holds funds.
 
 > **Status: in development for Stellar Hacks: Full Orbit (Dec 14–29, 2026).**
-> The contract is deployed on testnet and verified end to end. The web app runs against it locally (live link to follow).
+> The contract is deployed on testnet and verified end to end.
+> **Live app: [kola-brown.vercel.app](https://kola-brown.vercel.app)** (testnet; click "Create test accounts" to play every role).
 > Nothing below is claimed unless you can check it.
 
 ## Verify in 5 minutes
@@ -29,7 +30,7 @@ stellar contract fetch --network testnet \
 shasum -a 256 deployed.wasm target/wasm32v1-none/release/kola.wasm   # same hash twice
 ```
 
-**2. Use the app on the live contract** ([web/](web/))
+**2. Use the app on the live contract**: [kola-brown.vercel.app](https://kola-brown.vercel.app), or run it locally from [web/](web/):
 
 ```bash
 cd web && npm ci && npm run dev     # http://localhost:5173
