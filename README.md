@@ -94,7 +94,7 @@ cd web && npm run e2e:passkey       # the protocol: software passkeys, relay, co
 cd web && npm run e2e:passkey-ui    # the app: your Chrome, real WebAuthn passkeys
 ```
 
-The second drives the real app in the Chrome installed on your machine, using Chrome's virtual authenticator, which creates real passkeys and returns real WebAuthn signatures. Three devices open accounts from the landing page and take an invoice to repayment through the UI. Then a fourth device that holds only the buyer's synced passkey signs in and finds the buyer's account.
+The second drives the real app in the Chrome installed on your machine, using Chrome's virtual authenticator, which creates real passkeys and returns real WebAuthn signatures. Three devices open accounts from the landing page and take an invoice to repayment through the UI. Then a fourth device that holds only the buyer's synced passkey signs in and finds the buyer's account. Its run on the live site is recorded in [deployments/passkey-ui-run.md](deployments/passkey-ui-run.md).
 
 ## Lifecycle
 
