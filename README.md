@@ -96,7 +96,7 @@ At maturity the buyer pays $10,000 to the funder: 3.1% in 60 days, about 19% a y
 There is no Kola server and no database. The browser reads the contract over Stellar RPC and each party signs its own transactions. The one server piece, the sandbox desk, exists only so a single person can play every role on testnet.
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Browser["Browser (web/)"]
     UI["Supplier · Buyer · Funder screens"]
     Hash["SHA-256 of the invoice file<br/>(computed locally, never uploaded)"]
