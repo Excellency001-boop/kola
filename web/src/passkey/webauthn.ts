@@ -9,6 +9,7 @@
  */
 import { Address, StrKey, hash, xdr } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
+import { p256 } from "@noble/curves/p256";
 
 /** What `navigator.credentials.get` hands back, signature still in DER. */
 export interface Assertion {
@@ -131,6 +132,28 @@ export async function signAuthEntries(
     signed.push(entry);
   }
   return signed;
+}
+
+/**
+ * The public keys that could have made this assertion. A passkey only hands
+ * over its public key when it is created, so on a new device the account is
+ * found from a sign-in signature instead: ECDSA leaves two candidates, and
+ * only the real one has an account deployed at its address.
+ */
+export function recoverPublicKeys(assertion: Assertion): Uint8Array[] {
+  const message = Buffer.concat([Buffer.from(assertion.authenticatorData), hash(Buffer.from(assertion.clientDataJSON))]);
+  const digest = hash(message);
+  const compact = compactSignature(assertion.signature);
+  const keys: Uint8Array[] = [];
+  for (const bit of [0, 1]) {
+    try {
+      const point = p256.Signature.fromCompact(compact).addRecoveryBit(bit).recoverPublicKey(digest);
+      keys.push(point.toRawBytes(false));
+    } catch {
+      // No point for this recovery bit.
+    }
+  }
+  return keys;
 }
 
 /** Unpadded base64url, as WebAuthn encodes challenges and credential ids. */

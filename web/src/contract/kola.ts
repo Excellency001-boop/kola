@@ -2,14 +2,18 @@
  * The one place the app talks to the Kola contract.
  *
  * Reads go straight to Soroban RPC (ledger entries in one batch where
- * possible); writes go through the generated client, signed by whichever
- * signer the user is acting as.
+ * possible). Writes go through the generated client and are signed by
+ * whoever the user is acting as: a wallet or test key signs the whole
+ * transaction; a passkey account signs only its authorisation, and the
+ * relay submits it and pays the fee.
  */
 import { Buffer } from "buffer";
-import { Address, rpc, xdr } from "@stellar/stellar-sdk";
+import { Address, Operation, rpc, xdr } from "@stellar/stellar-sdk";
 import { Client, type Invoice as RawInvoice, type BuyerProfile as RawProfile, type BuyerRecord as RawRecord } from "./generated";
 import { config } from "../config";
 import { KolaError, contractErrors, toKolaError } from "./errors";
+import { signAuthEntries, type Authenticator } from "../passkey/webauthn";
+import { callRelay } from "../passkey/browser";
 
 /** Plain http is only for a local node (e.g. stellar/quickstart); public RPCs are https. */
 const allowHttp = config.rpcUrl.startsWith("http://");
@@ -63,10 +67,21 @@ export interface KolaConfig {
 /** Signs a transaction envelope (base64 XDR) as `address`. */
 export type SignFn = (txXdr: string, address: string) => Promise<string>;
 
-export interface Signer {
+/** A Stellar account that signs whole transactions (wallet or test key). */
+export interface KeySigner {
   address: string;
   sign: SignFn;
 }
+
+/** A passkey account: a contract that signs authorisations, never transactions. */
+export interface PasskeySigner {
+  address: string;
+  passkey: Authenticator;
+}
+
+export type Signer = KeySigner | PasskeySigner;
+
+export const isPasskey = (s: Signer): s is PasskeySigner => "passkey" in s;
 
 const opt = <T,>(v: T | undefined | null) => (v === undefined ? null : v);
 const num = (v: bigint | number) => Number(v);
@@ -112,14 +127,17 @@ function toRecord(raw: RawRecord): BuyerRecord {
 }
 
 function client(signer?: Signer): Client {
+  // A passkey account can't be a transaction source, so its calls are
+  // simulated with the relay as the source, as the relay will submit them.
+  const key = signer && !isPasskey(signer) ? signer : undefined;
   return new Client({
     contractId: config.kolaId,
     networkPassphrase: config.networkPassphrase,
     rpcUrl: config.rpcUrl,
     allowHttp,
-    publicKey: signer?.address,
-    signTransaction: signer
-      ? async (txXdr: string) => ({ signedTxXdr: await signer.sign(txXdr, signer.address), signerAddress: signer.address })
+    publicKey: signer ? (key ? key.address : config.relayer) : undefined,
+    signTransaction: key
+      ? async (txXdr: string) => ({ signedTxXdr: await key.sign(txXdr, key.address), signerAddress: key.address })
       : undefined,
   });
 }
@@ -212,23 +230,58 @@ export interface Receipt<T> {
   hash: string;
 }
 
-async function send<T>(build: () => Promise<{ signAndSend(): Promise<unknown> }>): Promise<Receipt<T>> {
+interface Assembled {
+  result: unknown;
+  built?: { operations: unknown[] };
+  simulation?: rpc.Api.SimulateTransactionResponse;
+  options: { method: string };
+  signAndSend(): Promise<{
+    result: unknown;
+    sendTransactionResponse?: { hash: string };
+    getTransactionResponse?: { txHash?: string };
+  }>;
+}
+
+const unwrapIfResult = (value: unknown) =>
+  value && typeof (value as { isErr?: unknown }).isErr === "function" ? unwrap(value as never) : value;
+
+/**
+ * The passkey path: sign this account's authorisation with the passkey, then
+ * hand the call and the signature to the relay. The relay can't change the
+ * call without breaking the signature, which covers the exact invocation.
+ */
+async function relay(tx: Assembled, signer: PasskeySigner): Promise<{ value: unknown; hash: string }> {
+  const simulation = tx.simulation;
+  if (!simulation || !rpc.Api.isSimulationSuccess(simulation)) throw new KolaError("The call couldn't be simulated.");
+  const op = tx.built?.operations[0] as Operation.InvokeHostFunction | undefined;
+  if (!op) throw new KolaError("Nothing to submit.");
+  const { sequence } = await server.getLatestLedger();
+  // Valid for about five minutes: long enough to answer the prompt, too short to hoard.
+  const auth = await signAuthEntries(simulation.result?.auth ?? [], signer.address, signer.passkey, sequence + 60, config.networkPassphrase);
+  const { hash } = await callRelay({ action: "submit", func: op.func.toXDR("base64"), auth: auth.map((a) => a.toXDR("base64")) });
+  if (!hash) throw new KolaError("The relay didn't return a transaction.");
+  const landed = await server.getTransaction(hash);
+  const value =
+    landed.status === rpc.Api.GetTransactionStatus.SUCCESS && landed.returnValue
+      ? reader.spec.funcResToNative(tx.options.method, landed.returnValue)
+      : undefined;
+  return { value, hash };
+}
+
+async function send<T>(signer: Signer, build: (c: Client) => Promise<unknown>): Promise<Receipt<T>> {
   try {
-    const tx = (await build()) as unknown as {
-      result: unknown;
-      signAndSend(): Promise<{
-        result: unknown;
-        sendTransactionResponse?: { hash: string };
-        getTransactionResponse?: { txHash?: string };
-      }>;
-    };
+    const tx = (await build(client(signer))) as Assembled;
     // Simulation already ran: surface contract errors before asking for a signature.
     const simulated = tx.result as { isErr?: () => boolean } | undefined;
     if (simulated && typeof simulated.isErr === "function") unwrap(simulated as never);
+    if (isPasskey(signer)) {
+      const { value, hash } = await relay(tx, signer);
+      return { value: unwrapIfResult(value) as T, hash };
+    }
     const sent = await tx.signAndSend();
     const value = sent.result as { isErr?: () => boolean };
     const hash = sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "";
-    return { value: (value && typeof value.isErr === "function" ? unwrap(value as never) : value) as T, hash };
+    return { value: unwrapIfResult(value) as T, hash };
   } catch (err) {
     throw toKolaError(err);
   }
@@ -236,8 +289,8 @@ async function send<T>(build: () => Promise<{ signAndSend(): Promise<unknown> }>
 
 export const kola = {
   createInvoice: (s: Signer, a: { buyer: string; faceValue: bigint; askBps: number; dueDate: number; docHash: Uint8Array }) =>
-    send<bigint>(() =>
-      client(s).create_invoice({
+    send<bigint>(s, (c) =>
+      c.create_invoice({
         supplier: s.address,
         buyer: a.buyer,
         face_value: a.faceValue,
@@ -246,11 +299,11 @@ export const kola = {
         doc_hash: Buffer.from(a.docHash),
       }),
     ),
-  confirm: (s: Signer, id: number) => send<void>(() => client(s).confirm({ id: BigInt(id) })),
-  reject: (s: Signer, id: number) => send<void>(() => client(s).reject({ id: BigInt(id) })),
-  cancel: (s: Signer, id: number) => send<void>(() => client(s).cancel({ id: BigInt(id) })),
-  fund: (s: Signer, id: number) => send<unknown>(() => client(s).fund({ funder: s.address, id: BigInt(id) })),
-  repay: (s: Signer, id: number) => send<void>(() => client(s).repay({ payer: s.address, id: BigInt(id) })),
-  markDefaulted: (s: Signer, id: number) => send<void>(() => client(s).mark_defaulted({ id: BigInt(id) })),
-  acceptRegistration: (s: Signer) => send<void>(() => client(s).accept_registration({ buyer: s.address })),
+  confirm: (s: Signer, id: number) => send<void>(s, (c) => c.confirm({ id: BigInt(id) })),
+  reject: (s: Signer, id: number) => send<void>(s, (c) => c.reject({ id: BigInt(id) })),
+  cancel: (s: Signer, id: number) => send<void>(s, (c) => c.cancel({ id: BigInt(id) })),
+  fund: (s: Signer, id: number) => send<unknown>(s, (c) => c.fund({ funder: s.address, id: BigInt(id) })),
+  repay: (s: Signer, id: number) => send<void>(s, (c) => c.repay({ payer: s.address, id: BigInt(id) })),
+  markDefaulted: (s: Signer, id: number) => send<void>(s, (c) => c.mark_defaulted({ id: BigInt(id) })),
+  acceptRegistration: (s: Signer) => send<void>(s, (c) => c.accept_registration({ buyer: s.address })),
 };

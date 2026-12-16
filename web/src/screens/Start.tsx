@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useInvoices } from "../data/queries";
-import { localSigner, useSession, type Role } from "../wallet/session";
+import { localSigner, useSession, type PasskeyStep, type Role } from "../wallet/session";
+import { passkeysSupported } from "../passkey/browser";
 import { prepareAccount, callSandbox } from "../wallet/setup";
 import { kola } from "../contract/kola";
 import { toKolaError } from "../contract/errors";
@@ -24,6 +25,138 @@ const STEPS = [
   "Buyer accepts its registration (buyer signature)",
 ];
 
+const roleHome: Record<Role, string> = { supplier: "/supplier/new", buyer: "/buyer", funder: "/funder" };
+
+/**
+ * The passkey way in: one prompt to create the passkey, one transaction (paid
+ * by the relay) to put its account on Stellar. Signing in on another device
+ * finds the account from the passkey's signature.
+ */
+function PasskeyEntry({ onOpened }: { onOpened(): void }) {
+  const { session, createPasskeyAccount, signInWithPasskey, setRole } = useSession();
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [step, setStep] = useState<PasskeyStep | null>(null);
+  const [deployHash, setDeployHash] = useState<string | undefined>();
+  const [address, setAddress] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"create" | "sign-in" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const supported = passkeysSupported();
+  // Someone already signed in with a passkey sees "Welcome back" instead.
+  if (session.kind === "passkey" && !address && !busy) return null;
+
+  async function create() {
+    setError(null);
+    setBusy("create");
+    try {
+      const made = await createPasskeyAccount(name, (next, detail) => {
+        setStep(next);
+        if (detail) setDeployHash(detail);
+      });
+      setAddress(made);
+      onOpened();
+    } catch (err) {
+      setError(toKolaError(err).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function signIn() {
+    setError(null);
+    setBusy("sign-in");
+    try {
+      setAddress(await signInWithPasskey());
+      setStep("done");
+      onOpened();
+    } catch (err) {
+      setError(toKolaError(err).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const state = (mine: PasskeyStep): StepState => {
+    const order: PasskeyStep[] = ["creating", "deploying", "done"];
+    if (!step) return "todo";
+    if (error && step === mine) return "failed";
+    return order.indexOf(step) > order.indexOf(mine) ? "done" : step === mine ? "doing" : "todo";
+  };
+
+  return (
+    <div className="entry">
+      <div className="eyebrow kola-eyebrow">No wallet · no seed phrase · no XLM</div>
+      <h2>Open an account with a passkey</h2>
+      <p>
+        Your fingerprint, face or device PIN signs for an account on Stellar, and the contract checks that signature on every call. Kola&rsquo;s relay pays the network fee and can&rsquo;t sign for you.
+      </p>
+
+      {!address && (
+        <>
+          <div className="field passkey-name">
+            <span className="eyebrow">Company name</span>
+            <input className="input" value={name} placeholder="Ikeja Print & Pack Ltd" onChange={(e) => setName(e.target.value)} disabled={!!busy} />
+          </div>
+          <div className="row-actions">
+            <button className="btn kola" disabled={!supported || !!busy || !name.trim()} onClick={() => void create()}>
+              {busy === "create" ? "Follow your device’s prompt…" : "Create passkey account"}
+            </button>
+            <button className="btn" disabled={!supported || !!busy} onClick={() => void signIn()}>
+              {busy === "sign-in" ? "Waiting for your passkey…" : "I already have one"}
+            </button>
+          </div>
+          {!supported && <p className="note">This browser doesn&rsquo;t support passkeys. Try a recent Chrome, Safari or Edge.</p>}
+        </>
+      )}
+
+      {step && step !== "done" || (step === "done" && deployHash) ? (
+        <ul className="steps">
+          <li className={state("creating")}>
+            <i />
+            <span>Create a passkey on this device</span>
+            <span className="mono">{state("creating") === "done" ? "P-256, user-verified" : ""}</span>
+          </li>
+          <li className={state("deploying")}>
+            <i />
+            <span>Put your account on Stellar (fee paid by the relay)</span>
+            <span className="mono">
+              {deployHash ? (
+                <a className="link" href={links.tx(deployHash)} target="_blank" rel="noreferrer">tx {deployHash.slice(0, 8)}…</a>
+              ) : null}
+            </span>
+          </li>
+        </ul>
+      ) : null}
+
+      {error && <p className="bad" style={{ marginTop: 10 }}>{error}</p>}
+
+      {address && (
+        <div className="passkey-done">
+          <p>
+            Account{" "}
+            <a className="link mono" href={links.account(address)} target="_blank" rel="noreferrer">{shortAddress(address, 6, 6)}</a>{" "}
+            is yours. Continue as
+          </p>
+          <div className="row-actions">
+            {(["supplier", "buyer", "funder"] as Role[]).map((r) => (
+              <button
+                key={r}
+                className={r === "supplier" ? "btn ink" : "btn"}
+                onClick={() => {
+                  setRole(r);
+                  navigate(roleHome[r]);
+                }}
+              >
+                {r[0]!.toUpperCase() + r.slice(1)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Start() {
   const { session, connectWallet, createSandbox, setRole } = useSession();
   const navigate = useNavigate();
@@ -31,6 +164,7 @@ export function Start() {
   const [names, setNames] = useState<Record<Role, string>>({ supplier: "Ikeja Print & Pack Ltd", buyer: "Apapa Foods Ltd", funder: "Test Capital" });
   const [steps, setSteps] = useState<Step[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [passkeyOpened, setPasskeyOpened] = useState(false);
 
   const funded = (invoices ?? []).filter((i) => i.fundedAt !== null);
   const volume = funded.reduce((s, i) => s + i.faceValue, 0n);
@@ -106,13 +240,21 @@ export function Start() {
       </section>
 
       <section className="start-r">
-        {session.kind !== "none" && !steps && (
+        {session.kind !== "none" && !steps && !passkeyOpened && (
           <div className="entry">
             <h2>Welcome back</h2>
-            <p>{session.kind === "sandbox" ? `Test accounts for ${session.names.supplier}, ${session.names.buyer} and ${session.names.funder}.` : `Wallet ${shortAddress(session.address)}.`}</p>
+            <p>
+              {session.kind === "sandbox"
+                ? `Test accounts for ${session.names.supplier}, ${session.names.buyer} and ${session.names.funder}.`
+                : session.kind === "passkey"
+                  ? `Passkey account ${session.name ? `for ${session.name}, ` : ""}${shortAddress(session.address)}.`
+                  : `Wallet ${shortAddress(session.address)}.`}
+            </p>
             <button className="btn ink" onClick={() => navigate("/supplier")}>Continue</button>
           </div>
         )}
+
+        <PasskeyEntry onOpened={() => setPasskeyOpened(true)} />
 
         <div className="entry">
           <h2>Try the whole flow yourself</h2>

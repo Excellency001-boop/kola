@@ -1,11 +1,15 @@
 /**
- * Classic-account plumbing for testnet: friendbot funding, the KUSD
- * trustline and balances. Kola itself never touches any of this.
+ * Account plumbing for testnet: friendbot funding, the KUSD trustline and
+ * balances. Kola itself never touches any of this.
+ *
+ * Two kinds of account: classic G… accounts (wallets, test keys) hold KUSD
+ * on a trustline, read from Horizon; passkey accounts are contracts (C…) and
+ * hold KUSD in the token contract's own storage, read straight from the ledger.
  */
-import { Asset, BASE_FEE, Horizon, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Address, Asset, BASE_FEE, Horizon, Operation, StrKey, TransactionBuilder, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { config } from "../config";
 import { toKolaError } from "./errors";
-import { server, type Signer } from "./kola";
+import { server, type KeySigner } from "./kola";
 import { parseAmount } from "../lib/money";
 
 const horizon = new Horizon.Server(config.horizonUrl);
@@ -13,12 +17,54 @@ export const kusd = new Asset(config.token.code, config.token.issuer);
 
 export interface AccountState {
   exists: boolean;
+  /** A contract account (passkey): no XLM needed, fees are paid by the relay. */
+  contract: boolean;
   xlm: bigint;
   /** null when the account has no KUSD trustline. */
   kusd: bigint | null;
 }
 
+const instanceKey = (address: string) =>
+  xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: new Address(address).toScAddress(),
+      key: xdr.ScVal.scvLedgerKeyContractInstance(),
+      durability: xdr.ContractDataDurability.persistent(),
+    }),
+  );
+
+/** Where the KUSD token contract keeps a contract's balance. */
+const balanceKey = (address: string) =>
+  xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: new Address(config.token.contractId).toScAddress(),
+      key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Balance"), new Address(address).toScVal()]),
+      durability: xdr.ContractDataDurability.persistent(),
+    }),
+  );
+
+async function getContractAccountState(address: string): Promise<AccountState> {
+  const instance = instanceKey(address).toXDR("base64");
+  const { entries } = await server.getLedgerEntries(instanceKey(address), balanceKey(address));
+  const exists = entries.some((e) => e.key.toXDR("base64") === instance);
+  const balance = entries.find((e) => e.key.toXDR("base64") !== instance);
+  const amount = balance ? BigInt((scValToNative(balance.val.contractData().val()) as { amount: bigint }).amount) : 0n;
+  return { exists, contract: true, xlm: 0n, kusd: amount };
+}
+
+export async function contractAccountExists(address: string): Promise<boolean> {
+  const { entries } = await server.getLedgerEntries(instanceKey(address));
+  return entries.length > 0;
+}
+
 export async function getAccountState(address: string): Promise<AccountState> {
+  if (StrKey.isValidContract(address)) {
+    try {
+      return await getContractAccountState(address);
+    } catch (err) {
+      throw toKolaError(err);
+    }
+  }
   try {
     const account = await horizon.loadAccount(address);
     let xlm = 0n;
@@ -28,9 +74,9 @@ export async function getAccountState(address: string): Promise<AccountState> {
       else if ("asset_code" in b && b.asset_code === config.token.code && b.asset_issuer === config.token.issuer)
         token = parseAmount(b.balance) ?? 0n;
     }
-    return { exists: true, xlm, kusd: token };
+    return { exists: true, contract: false, xlm, kusd: token };
   } catch (err) {
-    if ((err as { response?: { status?: number } }).response?.status === 404) return { exists: false, xlm: 0n, kusd: null };
+    if ((err as { response?: { status?: number } }).response?.status === 404) return { exists: false, contract: false, xlm: 0n, kusd: null };
     throw toKolaError(err);
   }
 }
@@ -47,7 +93,7 @@ export async function fundWithFriendbot(address: string): Promise<void> {
 }
 
 /** Adds the KUSD trustline. Returns the transaction hash. */
-export async function addTrustline(signer: Signer): Promise<string> {
+export async function addTrustline(signer: KeySigner): Promise<string> {
   try {
     const account = await server.getAccount(signer.address);
     const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: config.networkPassphrase })

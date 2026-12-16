@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { Page } from "../Shell";
 import { useBuyerProfile, useBuyerRecord, useEvents, useInvoices } from "../../data/queries";
@@ -108,7 +109,8 @@ function Registration(p: {
 }) {
   const { actor, session } = useSession();
   const tx = useTx();
-  const [company, setCompany] = useState(session.kind === "sandbox" ? session.names.buyer : "");
+  const qc = useQueryClient();
+  const [company, setCompany] = useState(session.kind === "sandbox" ? session.names.buyer : session.kind === "passkey" ? session.name : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -166,6 +168,8 @@ function Registration(p: {
           setError(null);
           try {
             await callSandbox({ action: "onboard-buyer", address: actor!.address, name: company });
+            // Show "Accept registration" now rather than at the next poll.
+            await qc.invalidateQueries();
           } catch (err) {
             setError(toKolaError(err).message);
           }

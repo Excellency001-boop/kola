@@ -4,7 +4,7 @@
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Signer, Receipt } from "../contract/kola";
+import { isPasskey, type Signer, type Receipt } from "../contract/kola";
 import { toKolaError } from "../contract/errors";
 import { links } from "../config";
 import { shortHash } from "../lib/address";
@@ -17,6 +17,8 @@ interface TxItem {
   phase: Phase;
   hash?: string;
   error?: string;
+  /** Signed by a passkey; the relay submits and pays. */
+  passkey: boolean;
 }
 
 interface TxValue {
@@ -40,22 +42,26 @@ export function TxProvider({ children }: { children: ReactNode }) {
     () => ({
       async run(title, signer, action) {
         const id = nextId++;
-        setItems((all) => [...all.slice(-3), { id, title, phase: "submitting" }]);
-        // Know when the wallet is asked to sign, so the tray can say so.
-        const watched: Signer = {
-          address: signer.address,
-          sign: async (xdr, address) => {
+        const passkey = isPasskey(signer);
+        setItems((all) => [...all.slice(-3), { id, title, phase: "submitting", passkey }]);
+        // Know when the wallet or passkey is asked to sign, so the tray can say so.
+        const watch =
+          <A extends unknown[], R>(fn: (...args: A) => Promise<R>) =>
+          async (...args: A): Promise<R> => {
             update(id, { phase: "signing" });
-            const signed = await signer.sign(xdr, address);
+            const out = await fn(...args);
             update(id, { phase: "submitting" });
-            return signed;
-          },
-        };
+            return out;
+          };
+        const watched: Signer = isPasskey(signer)
+          ? { address: signer.address, passkey: watch(signer.passkey) }
+          : { address: signer.address, sign: watch(signer.sign) };
         try {
           const receipt = await action(watched);
           update(id, { phase: "done", hash: receipt.hash });
           setTimeout(() => dismiss(id), 9000);
-          await qc.invalidateQueries();
+          // Refresh in the background: the caller (often a navigation) shouldn't wait on every list.
+          void qc.invalidateQueries();
           return receipt;
         } catch (err) {
           update(id, { phase: "failed", error: toKolaError(err).message });
@@ -76,8 +82,8 @@ export function TxProvider({ children }: { children: ReactNode }) {
             <div className="tray-body">
               <div className="tray-title">{item.title}</div>
               <div className="tray-sub">
-                {item.phase === "signing" && "Waiting for your signature"}
-                {item.phase === "submitting" && "Simulating and submitting to Stellar"}
+                {item.phase === "signing" && (item.passkey ? "Confirm with your passkey" : "Waiting for your signature")}
+                {item.phase === "submitting" && (item.passkey ? "Relaying to Stellar · the relay pays the fee" : "Simulating and submitting to Stellar")}
                 {item.phase === "done" &&
                   (item.hash ? (
                     <>

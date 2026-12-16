@@ -1,9 +1,11 @@
 /**
  * Who the user is acting as.
  *
- * Two ways in:
- *  - a wallet extension (Freighter, xBull, Lobstr… via Stellar Wallets Kit):
- *    one address, used for whichever role the user is looking at;
+ * Three ways in:
+ *  - a passkey: a contract account on Stellar that only the passkey on this
+ *    device (or synced to it) can sign for. No wallet, no XLM;
+ *  - a wallet extension (Freighter, xBull, Lobstr… via Stellar Wallets Kit).
+ *    Like a passkey, one address plays whichever role the user picks;
  *  - sandbox: three testnet accounts created and kept in this browser, one per
  *    role, so a single person can run the whole flow. Test keys only.
  */
@@ -11,6 +13,9 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { config } from "../config";
 import type { Signer } from "../contract/kola";
+import { contractAccountExists } from "../contract/account";
+import { KolaError } from "../contract/errors";
+import { createPasskey, deployAccount, discoverPasskey, passkeyAuthenticator } from "../passkey/browser";
 import { directory } from "./directory";
 
 export type Role = "supplier" | "buyer" | "funder";
@@ -24,6 +29,7 @@ export interface LocalAccount {
 export type Session =
   | { kind: "none" }
   | { kind: "wallet"; address: string }
+  | { kind: "passkey"; address: string; credentialId: string; name: string }
   | { kind: "sandbox"; accounts: Record<Role, LocalAccount>; names: Record<Role, string> };
 
 const STORAGE = "kola.session.v1";
@@ -104,9 +110,15 @@ interface SessionValue {
   actor: Signer | null;
   signerFor(role: Role): Signer | null;
   connectWallet(): Promise<void>;
+  /** Creates a passkey on this device and deploys its account. */
+  createPasskeyAccount(name: string, onStep?: (step: PasskeyStep, detail?: string) => void): Promise<string>;
+  /** Signs in with a passkey already on (or synced to) this device. */
+  signInWithPasskey(): Promise<string>;
   createSandbox(names: Record<Role, string>): Record<Role, LocalAccount>;
   signOut(): void;
 }
+
+export type PasskeyStep = "creating" | "deploying" | "done";
 
 const SessionContext = createContext<SessionValue | null>(null);
 
@@ -128,6 +140,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signerFor = useCallback(
     (r: Role): Signer | null => {
       if (session.kind === "wallet") return walletSigner(session.address);
+      if (session.kind === "passkey") return { address: session.address, passkey: passkeyAuthenticator(session.credentialId) };
       if (session.kind === "sandbox") return localSigner(session.accounts[r]);
       return null;
     },
@@ -145,6 +158,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const kit = await walletKit();
         const { address } = await kit.authModal();
         save({ kind: "wallet", address });
+      },
+      async createPasskeyAccount(name, onStep) {
+        onStep?.("creating");
+        const passkey = await createPasskey(name);
+        onStep?.("deploying");
+        const { address, hash } = await deployAccount(passkey.publicKey);
+        if (name.trim()) directory.setLabel(address, name);
+        save({ kind: "passkey", address, credentialId: passkey.credentialId, name: name.trim() });
+        onStep?.("done", hash);
+        return address;
+      },
+      async signInWithPasskey() {
+        const { credentialId, candidates } = await discoverPasskey();
+        for (const candidate of candidates) {
+          if (await contractAccountExists(candidate.address)) {
+            const name = directory.name(candidate.address) ?? "";
+            save({ kind: "passkey", address: candidate.address, credentialId, name });
+            return candidate.address;
+          }
+        }
+        throw new KolaError("That passkey has no Kola account yet. Create one instead.");
       },
       createSandbox(names) {
         const make = (): LocalAccount => {

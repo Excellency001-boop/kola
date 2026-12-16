@@ -50,15 +50,19 @@ function AccountBox() {
   const name = useName(address, role === "buyer" ? profile?.name : null);
   const setup = useAccountSetup(actor);
   if (!address) return null;
-  const needsSetup = account && (!account.exists || account.kusd === null);
+  const needsSetup = account && !account.contract && (!account.exists || account.kusd === null);
+  // A passkey account only needs KUSD, and only to fund or repay.
+  const needsKusd = account?.contract && role !== "supplier" && (account.kusd ?? 0n) === 0n;
 
   return (
     <div className="acct">
       <div className="eyebrow">
         {roleLabel[role]}
-        {session.kind === "sandbox" ? " · test account" : ""}
+        {session.kind === "sandbox" ? " · test account" : session.kind === "passkey" ? " · passkey" : ""}
       </div>
-      <div className="acct-name">{name ?? (session.kind === "wallet" ? "Your wallet" : shortAddress(address))}</div>
+      <div className="acct-name">
+        {name ?? (session.kind === "wallet" ? "Your wallet" : session.kind === "passkey" ? "Your passkey account" : shortAddress(address))}
+      </div>
       <div className="acct-addr">
         <a href={links.account(address)} target="_blank" rel="noreferrer" title={address}>
           {shortAddress(address)}
@@ -68,7 +72,19 @@ function AccountBox() {
       {account && !needsSetup && (
         <div className="acct-bal">
           <span>{formatAmount(account.kusd ?? 0n)} KUSD</span>
-          <span className="muted">{formatAmount(account.xlm, { decimals: 0 })} XLM</span>
+          {account.contract ? (
+            <span className="muted" title="The Kola relay pays network fees for passkey accounts.">no XLM needed</span>
+          ) : (
+            <span className="muted">{formatAmount(account.xlm, { decimals: 0 })} XLM</span>
+          )}
+        </div>
+      )}
+      {needsKusd && (
+        <div className="acct-bal" style={{ display: "block", borderTop: 0, paddingTop: 0 }}>
+          <button className="btn sm wide" disabled={!!setup.step} onClick={() => void setup.run(true)}>
+            {setup.step ? "Requesting…" : "Get 25,000 test KUSD"}
+          </button>
+          {setup.error && <div className="note bad" style={{ marginTop: 6 }}>{setup.error}</div>}
         </div>
       )}
       {needsSetup && (

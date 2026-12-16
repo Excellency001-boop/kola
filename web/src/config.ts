@@ -18,6 +18,12 @@ export const config = {
     decimals: 7,
   },
   wasmSha256: "113b3492e49ba0e38ee4faafa3dedae4b385a865857d5b4d7579029e4b4d3b13",
+  /**
+   * Pays fees for passkey accounts and deploys them; the account address
+   * follows from this address and the passkey (see web/server/relay.ts).
+   */
+  relayer: env.VITE_RELAYER ?? "GDIUTGECIL7DZJW6VUBNYEJTTIHTKWMBR7FPBJG2ZWQSVAKZFUVIPQJT",
+  relayUrl: env.VITE_RELAY_URL ?? "/api/relay",
   /** Sandbox onboarding endpoint (registers test buyers, sends test KUSD). */
   opsUrl: env.VITE_OPS_URL ?? "/api/sandbox",
 } as const;

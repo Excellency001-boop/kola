@@ -5,7 +5,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { addTrustline, fundWithFriendbot, getAccountState } from "../contract/account";
-import type { Signer } from "../contract/kola";
+import { isPasskey, type Signer } from "../contract/kola";
 import { toKolaError } from "../contract/errors";
 import { config } from "../config";
 
@@ -22,8 +22,18 @@ export async function callSandbox(body: Record<string, string>): Promise<Sandbox
   return json;
 }
 
+const ENOUGH = 10_000n * 10n ** 7n;
+
 export async function prepareAccount(signer: Signer, opts: { kusd: boolean }, onStep?: (step: string) => void): Promise<void> {
   let state = await getAccountState(signer.address);
+  if (isPasskey(signer)) {
+    // A passkey account needs no XLM and no trustline: only the KUSD itself.
+    if (opts.kusd && (state.kusd ?? 0n) < ENOUGH) {
+      onStep?.("Requesting test KUSD");
+      await callSandbox({ action: "send-kusd", address: signer.address });
+    }
+    return;
+  }
   if (!state.exists) {
     onStep?.("Funding with test XLM from friendbot");
     await fundWithFriendbot(signer.address);
@@ -33,7 +43,7 @@ export async function prepareAccount(signer: Signer, opts: { kusd: boolean }, on
     onStep?.("Adding the KUSD trustline");
     await addTrustline(signer);
   }
-  if (opts.kusd && (state.kusd ?? 0n) < 10_000n * 10n ** 7n) {
+  if (opts.kusd && (state.kusd ?? 0n) < ENOUGH) {
     onStep?.("Requesting test KUSD");
     await callSandbox({ action: "send-kusd", address: signer.address });
   }

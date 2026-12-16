@@ -78,16 +78,23 @@ A supplier in Lagos shouldn't need a browser extension, a 24-word phrase or a ba
 
 - **On-chain check.** The account's `__check_auth` verifies the WebAuthn response itself: the passkey signed this exact authorisation (the Soroban payload is the WebAuthn challenge), the user was verified, and the P-256 signature is valid, using Stellar's native `secp256r1` verification.
 - **Someone else pays the fee.** A relay ([web/server/relay.ts](web/server/relay.ts)) submits each call and pays its fee. It only relays calls to Kola, and only authorisations signed by the accounts themselves, so its key can't be made to act for anyone.
-- **The address follows from the key.** Each account is deployed at an address derived from its public key, so nobody can claim it with another key.
+- **The address follows from the key.** Each account is deployed at an address derived from its public key, so nobody can claim it with another key. It also means a new phone needs nothing stored: signing in once with a synced passkey is enough to recover the public key from the signature and find the account on-chain.
 
-**Recorded run** ([deployments/passkey-run.md](deployments/passkey-run.md)): three passkey accounts take an invoice through registration, issue, confirmation, funding and repayment on testnet, and two attacks are refused: a different passkey signing as the buyer (rejected on-chain), and a request to move KUSD outside Kola (rejected by the relay). Run it yourself:
+**In the app:** on the landing page, *Open an account with a passkey* takes a company name, one fingerprint or face prompt, and one transaction the relay pays for. After that, every action (accept a registration, issue, confirm, fund, repay) is one passkey prompt. A passkey account holds KUSD in the token contract itself, so it needs no trustline either; on testnet the sidebar offers test KUSD.
+
+**Recorded run** ([deployments/passkey-run.md](deployments/passkey-run.md)): three passkey accounts take an invoice through registration, issue, confirmation, funding and repayment on testnet, and two attacks are refused: a different passkey signing as the buyer (rejected on-chain), and a request to move KUSD outside Kola (rejected by the relay).
+
+Two ways to run it yourself, each with new accounts and new hashes. Start the app first (`cd web && npm run dev`), then in another terminal:
 
 ```bash
-cd web && npm run dev            # in one terminal
-node scripts/passkey-e2e.ts      # in another: new accounts, new hashes
+cd web && npm run e2e:passkey       # the protocol: software passkeys, relay, contract
 ```
 
-The script's passkeys are software keys that answer exactly as a browser's does; the signing, relay and on-chain verification are the production paths. Signing in with a device passkey in the app is the next step.
+```bash
+cd web && npm run e2e:passkey-ui    # the app: your Chrome, real WebAuthn passkeys
+```
+
+The second drives the real app in the Chrome installed on your machine, using Chrome's virtual authenticator, which creates real passkeys and returns real WebAuthn signatures. Three devices open accounts from the landing page and take an invoice to repayment through the UI. Then a fourth device that holds only the buyer's synced passkey signs in and finds the buyer's account.
 
 ## Lifecycle
 
@@ -216,6 +223,7 @@ web/server/sandbox.ts  testnet-only onboarding desk (see above)
 web/server/relay.ts    fee-paying relay for passkey accounts
 web/src/passkey/       passkey ↔ Soroban authorisation, shared by browser, relay and script
 web/scripts/passkey-e2e.ts  the passkey lifecycle on testnet
+web/scripts/passkey-ui.mjs  the same through the app, with Chrome's virtual passkeys
 ```
 
 ## Stack

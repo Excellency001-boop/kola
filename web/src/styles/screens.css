@@ -97,6 +97,12 @@
 .entry { max-width: 440px; }
 .entry + .entry { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--rule); }
 .entry p { color: var(--muted); margin: 6px 0 14px; }
+.kola-eyebrow { color: var(--kola); margin-bottom: 6px; }
+.entry h2 + p { max-width: 420px; }
+.passkey-name { max-width: 300px; margin-bottom: 12px; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.passkey-done { margin-top: 14px; }
+.passkey-done p { color: var(--ink-2); margin: 0 0 10px; }
 .party-names { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; align-items: end; }
 .party-names .field + .field { margin-top: 0; }
 .steps { list-style: none; margin-top: 16px; border-top: 1px solid var(--rule); }

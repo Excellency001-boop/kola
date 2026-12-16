@@ -76,6 +76,8 @@ Replay of a whole authorisation is prevented by Soroban itself: each carries a n
 
 The relay ([web/server/relay.ts](web/server/relay.ts)) holds a key that only pays fees. It refuses any call that isn't to the Kola contract, any authorisation that uses source-account credentials (which would make the relay's key the signer), and any authorisation by a non-contract address, and it caps the fee it will pay. The worst a misbehaving client can do is spend the relay's testnet XLM on valid Kola calls. Rate limiting would be needed before mainnet.
 
+On the browser side, passkeys are created with user verification required, as discoverable credentials bound to the site that made them, so a passkey made for Kola can't be used by another site. The app checks that the relay deployed the account at the address its own key determines. When signing in on a new device, it recovers the two possible public keys from the passkey's signature and accepts only the one whose account exists on-chain. Each authorisation is valid for about 60 ledgers (five minutes).
+
 What a passkey account gives up: there is no recovery key. A lost passkey is a lost account, softened by passkeys that sync across a person's devices. A production version would add a second signer or a time-locked recovery.
 
 ## Storage lifetime

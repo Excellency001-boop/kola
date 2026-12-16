@@ -8,6 +8,7 @@ import {
   compactSignature,
   fromBase64url,
   publicKeyFromSpki,
+  recoverPublicKeys,
   signAuthEntries,
 } from "./webauthn";
 
@@ -134,5 +135,22 @@ describe("base64url", () => {
     expect(base64url(bytes)).toBe("AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8");
     expect(fromBase64url(base64url(bytes))).toEqual(bytes);
     expect(base64url(new Uint8Array([0xfb, 0xff]))).toBe("-_8");
+  });
+});
+
+describe("recoverPublicKeys", () => {
+  it("finds the passkey's key among the candidates of one sign-in", async () => {
+    for (let i = 0; i < 6; i++) {
+      const { privateKey, publicKey } = await keyPair();
+      const raw = new Uint8Array(await subtle.exportKey("raw", publicKey));
+      const authenticatorData = Uint8Array.from([...globalThis.crypto.getRandomValues(new Uint8Array(32)), 0x05, 0, 0, 0, 1]);
+      const clientDataJSON = Uint8Array.from(Buffer.from(`{"type":"webauthn.get","challenge":"${base64url(globalThis.crypto.getRandomValues(new Uint8Array(32)))}"}`));
+      const signed = Uint8Array.from([...authenticatorData, ...new Uint8Array(await subtle.digest("SHA-256", clientDataJSON))]);
+      const rs = new Uint8Array(await subtle.sign({ name: "ECDSA", hash: "SHA-256" }, privateKey, signed));
+      const candidates = recoverPublicKeys({ authenticatorData, clientDataJSON, signature: der(toBig(rs.slice(0, 32)), toBig(rs.slice(32))) });
+      expect(candidates.length).toBeGreaterThan(0);
+      expect(candidates.length).toBeLessThanOrEqual(2);
+      expect(candidates.some((c) => Buffer.from(c).equals(Buffer.from(raw)))).toBe(true);
+    }
   });
 });
