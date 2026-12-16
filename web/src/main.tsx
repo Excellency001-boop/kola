@@ -17,6 +17,7 @@ import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/components.css";
 import "./styles/screens.css";
+import "./styles/mobile.css";
 import { SessionProvider } from "./wallet/session";
 import { TxProvider } from "./ui/tx";
 import { App } from "./App";

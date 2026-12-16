@@ -97,6 +97,8 @@
 .entry { max-width: 440px; }
 .entry + .entry { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--rule); }
 .entry p { color: var(--muted); margin: 6px 0 14px; }
+.party-names { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; align-items: end; }
+.party-names .field + .field { margin-top: 0; }
 .steps { list-style: none; margin-top: 16px; border-top: 1px solid var(--rule); }
 .steps li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 12px; color: var(--muted); }
 .steps li.doing { color: var(--ink); }

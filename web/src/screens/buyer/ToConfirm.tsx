@@ -151,7 +151,7 @@ function Registration(p: {
         Buyers are onboarded by Kola after a company check. On testnet the sandbox desk does it instantly and marks it SANDBOX.
         {error && <span className="bad"> {error}</span>}
       </span>
-      <input className="input" style={{ width: 200 }} placeholder="Company name" value={company} onChange={(e) => setCompany(e.target.value)} />
+      <input className="input callout-input" placeholder="Company name" value={company} onChange={(e) => setCompany(e.target.value)} />
       <button
         className="btn ink"
         disabled={busy || company.trim().length < 2 || !actor}

@@ -38,7 +38,7 @@ cd web && npm ci && npm run dev     # http://localhost:5173
 
 It reads everything straight from the contract over Stellar RPC: invoices from contract storage, history from contract events. There is no backend database. It opens on a seeded book of real invoices ([deployments/testnet-seed.md](deployments/testnet-seed.md)). Open any invoice and drop the matching file from [demo/invoices/](demo/invoices/) into "Check a copy": its SHA-256 matches the on-chain hash.
 
-With any Stellar wallet (Freighter, xBull, Lobstr…) on testnet you can fund confirmed invoices and issue your own. **Try the whole flow yourself** creates a supplier, buyer and funder in your browser and runs all three parts with real transactions. That needs the sandbox desk (below), which holds the admin and test-dollar keys server-side.
+With any Stellar wallet (Freighter, xBull, Lobstr…) on testnet you can fund confirmed invoices and issue your own. **Try the whole flow yourself** creates a supplier, buyer and funder in your browser and runs all three parts with real transactions. That needs the sandbox desk (below), which holds the admin and test-dollar keys server-side. A local `npm run dev` with no keys uses the public desk, so it works from a fresh clone.
 
 **3. A recorded run of every path** ([deployments/demo-run.md](deployments/demo-run.md))
 
@@ -61,6 +61,8 @@ This creates fresh testnet accounts, a fresh test dollar and a fresh Kola contra
 - **A buyer credit record.** On-time repayments, late repayments, defaults and rejections are counted on-chain for every buyer. A default stays on the record even if paid later.
 - **Exits never pause.** The admin can pause new business or suspend a buyer, but never block repayment, rejection or cancellation.
 - **No upgrades.** The deployed code cannot be changed. A new version is a new contract.
+
+[SECURITY.md](SECURITY.md) lists who can do what, the attacks considered with the test that covers each, and the trust assumptions that would change before real money.
 
 ### What it does not prove
 
@@ -115,7 +117,7 @@ The live app deploys from `main` through Vercel's GitHub integration (project ro
 
 ### The sandbox desk
 
-On Kola only the admin can register a buyer, after checking the company off-chain, and only the issuer can create test dollars. So that one person can play every role on testnet, [`web/server/sandbox.ts`](web/server/sandbox.ts) does those two things on request. It registers test buyers with a `SANDBOX-` registration ID and a "(sandbox)" name, and sends 25,000 KUSD to accounts holding under 10,000. The buyer still accepts its registration from its own key, so the two-signature model is unchanged. The desk runs as a Vercel function in production and inside `npm run dev` locally. It reads `KOLA_ADMIN_SECRET` and `KOLA_ISSUER_SECRET` from the environment (see [`web/.env.example`](web/.env.example)); without them the rest of the app still works.
+On Kola only the admin can register a buyer, after checking the company off-chain, and only the issuer can create test dollars. So that one person can play every role on testnet, [`web/server/sandbox.ts`](web/server/sandbox.ts) does those two things on request. It registers test buyers with a `SANDBOX-` registration ID and a "(sandbox)" name, and sends 25,000 KUSD to accounts holding under 10,000. The buyer still accepts its registration from its own key, so the two-signature model is unchanged. The desk runs as a Vercel function in production and inside `npm run dev` locally. It reads `KOLA_ADMIN_SECRET` and `KOLA_ISSUER_SECRET` from the environment (see [`web/.env.example`](web/.env.example)). Without them, `npm run dev` forwards desk requests to the public deployment's desk, which works for the public contract; point it elsewhere with `KOLA_SANDBOX_UPSTREAM`.
 
 ## Repository layout
 

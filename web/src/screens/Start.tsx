@@ -121,7 +121,7 @@ export function Start() {
           </p>
           {!steps && (
             <>
-              <div style={{ display: "grid", gap: 8, gridTemplateColumns: "1fr 1fr 1fr", marginBottom: 12 }}>
+              <div className="party-names">
                 {(["supplier", "buyer", "funder"] as Role[]).map((r) => (
                   <div key={r} className="field">
                     <span className="eyebrow">{r}</span>

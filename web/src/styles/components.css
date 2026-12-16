@@ -142,6 +142,7 @@ a.tx:hover { color: var(--ink); border-bottom-color: var(--ink); }
 .callout.warn { border-left-color: var(--warn); }
 .callout.bad { border-left-color: var(--kola); }
 .callout .grow { flex: 1; }
+.callout-input { width: 200px; }
 .callout .tag { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
 .callout.ok .tag { color: var(--ok); }
 .callout.warn .tag { color: var(--warn); }

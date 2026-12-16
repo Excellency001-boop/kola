@@ -1,5 +1,5 @@
-import { NavLink, Outlet, useNavigate } from "react-router";
-import type { ReactNode } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { useEffect, type ReactNode } from "react";
 import { config, links } from "../config";
 import { useAccount, useBuyerProfile, useInvoices, useLedger } from "../data/queries";
 import { useSession, roles, type Role } from "../wallet/session";
@@ -106,9 +106,21 @@ function RoleSwitch() {
   );
 }
 
+/** A role screen opened by URL (a shared link, the back button) takes that role. */
+function useRoleFromPath() {
+  const { role, setRole } = useSession();
+  const { pathname } = useLocation();
+  const segment = pathname.split("/")[1];
+  const pathRole = roles.find((r) => r === segment);
+  useEffect(() => {
+    if (pathRole && pathRole !== role) setRole(pathRole);
+  }, [pathRole, role, setRole]);
+}
+
 export function Shell() {
   const { signOut } = useSession();
   const navigate = useNavigate();
+  useRoleFromPath();
   return (
     <div className="app">
       <aside className="rail">
