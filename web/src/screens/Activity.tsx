@@ -1,14 +1,14 @@
 import { Link } from "react-router";
 import { Page } from "./Shell";
 import { useEvents, useInvoices } from "../data/queries";
-import { Party, TxLink, Empty } from "../ui/bits";
 import { describeEvent } from "./activityText";
 import { invoiceRef } from "../lib/refs";
 import { clock, date, nowSeconds } from "../lib/time";
-import { Amount, StatusLabel } from "../ui/bits";
+import { Amount, Empty, ListState, Party, StatusLabel, TxLink, unreachable } from "../ui/bits";
 
 export function Activity() {
-  const { data: events, isLoading } = useEvents();
+  const eventsQuery = useEvents();
+  const { data: events, isLoading } = eventsQuery;
   const { data: invoices } = useInvoices();
   const list = [...(events ?? [])].reverse();
   const today = date(nowSeconds());
@@ -25,7 +25,7 @@ export function Activity() {
       <div className="two">
         <div>
           <ul className="feed">
-            {isLoading && <li><span className="skel" style={{ width: "70%" }} /></li>}
+            {isLoading && !unreachable(eventsQuery) && <li><span className="skel" style={{ width: "70%" }} /></li>}
             {list.map((e) => (
               <li key={e.key}>
                 <span className="when" title={`Ledger ${e.ledger}`}>{date(e.at) === today ? clock(e.at) : date(e.at)}</span>
@@ -39,7 +39,13 @@ export function Activity() {
               </li>
             ))}
           </ul>
-          {!isLoading && list.length === 0 && <Empty title="No recent events">The RPC keeps about a week of events. Older history is still on every invoice.</Empty>}
+          {list.length === 0 && (
+            <ListState
+              query={eventsQuery}
+              loading={null}
+              empty={<Empty title="No recent events">The RPC keeps about a week of events. Older history is still on every invoice.</Empty>}
+            />
+          )}
         </div>
         <div>
           <div className="section-h"><span>All invoices</span><span>{invoices?.length ?? "…"}</span></div>

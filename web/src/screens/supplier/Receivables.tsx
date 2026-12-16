@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router";
 import { Page } from "../Shell";
 import { useEvents, useInvoices } from "../../data/queries";
 import { useSession } from "../../wallet/session";
-import { Amount, Empty, Figure, Party, SkeletonRows, StatusLabel, TxLink } from "../../ui/bits";
+import { Amount, Empty, ListState, unreachable, Figure, Party, SkeletonRows, StatusLabel, TxLink } from "../../ui/bits";
 import { invoiceRef } from "../../lib/refs";
 import { bpsToPercent } from "../../lib/money";
 import { date, relative } from "../../lib/time";
@@ -14,7 +14,8 @@ const sum = (list: Invoice[]) => list.reduce((s, i) => s + i.faceValue, 0n);
 export function Receivables() {
   const { actor } = useSession();
   const navigate = useNavigate();
-  const { data: invoices, isLoading } = useInvoices();
+  const invoicesQuery = useInvoices();
+  const { data: invoices, isLoading } = invoicesQuery;
   const { data: events } = useEvents();
   const mine = (invoices ?? []).filter((i) => i.supplier === actor?.address);
   const by = (s: Invoice["status"]) => mine.filter((i) => i.status === s);
@@ -63,7 +64,7 @@ export function Receivables() {
           </tr>
         </thead>
         <tbody>
-          {isLoading && <SkeletonRows cols={7} />}
+          {isLoading && !unreachable(invoicesQuery) && <SkeletonRows cols={7} />}
           {mine.map((inv) => {
             const ev = lastEvent(inv.id);
             return (
@@ -95,17 +96,23 @@ export function Receivables() {
           })}
         </tbody>
       </table>
-      {!isLoading && mine.length === 0 && (
-        <Empty
-          title="No invoices yet"
-          action={
-            <Link className="btn ink" to="/supplier/new">
-              Issue your first invoice
-            </Link>
+      {mine.length === 0 && (
+        <ListState
+          query={invoicesQuery}
+          loading={null}
+          empty={
+            <Empty
+              title="No invoices yet"
+              action={
+                <Link className="btn ink" to="/supplier/new">
+                  Issue your first invoice
+                </Link>
+              }
+            >
+              Issue an invoice to a verified buyer. Once they confirm it, funders can pay you today.
+            </Empty>
           }
-        >
-          Issue an invoice to a verified buyer. Once they confirm it, funders can pay you today.
-        </Empty>
+        />
       )}
     </Page>
   );

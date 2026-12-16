@@ -5,7 +5,7 @@ import { useAccount, useBuyers, useConfig, useInvoices } from "../../data/querie
 import { useSession } from "../../wallet/session";
 import { useTx } from "../../ui/tx";
 import { kola, type Invoice } from "../../contract/kola";
-import { Amount, Empty, Party, RecordBars, RecordGrid, SkeletonRows, StatusLabel, recordSummary } from "../../ui/bits";
+import { Amount, Empty, ListState, unreachable, Party, RecordBars, RecordGrid, SkeletonRows, StatusLabel, recordSummary } from "../../ui/bits";
 import { quote, annualYield } from "../../lib/quote";
 import { formatAmount, bpsToPercent } from "../../lib/money";
 import { date, DAY } from "../../lib/time";
@@ -17,7 +17,8 @@ type Sort = "yield" | "due" | "size";
 export function Market() {
   const { actor } = useSession();
   const { data: cfg } = useConfig();
-  const { data: invoices, isLoading } = useInvoices();
+  const invoicesQuery = useInvoices();
+  const { data: invoices, isLoading } = invoicesQuery;
   const { data: buyers } = useBuyers(invoices);
   const [sort, setSort] = useState<Sort>("yield");
   const [selected, setSelected] = useState<number | null>(null);
@@ -73,7 +74,7 @@ export function Market() {
               </tr>
             </thead>
             <tbody>
-              {isLoading && <SkeletonRows cols={6} />}
+              {isLoading && !unreachable(invoicesQuery) && <SkeletonRows cols={6} />}
               {rows.map(({ inv, q, y }) => {
                 const b = buyers?.get(inv.buyer);
                 return (
@@ -97,8 +98,12 @@ export function Market() {
               })}
             </tbody>
           </table>
-          {!isLoading && rows.length === 0 && (
-            <Empty title="Nothing to fund right now">Invoices appear here the moment a buyer confirms them.</Empty>
+          {rows.length === 0 && (
+            <ListState
+              query={invoicesQuery}
+              loading={null}
+              empty={<Empty title="Nothing to fund right now">Invoices appear here the moment a buyer confirms them.</Empty>}
+            />
           )}
           <p className="note" style={{ marginTop: 14 }}>
             Yield is the discount annualised on the price you pay, assuming repayment on the due date. Late payments still reach you; defaults are recorded against the buyer permanently.

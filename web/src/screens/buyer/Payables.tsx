@@ -2,14 +2,15 @@ import { useNavigate } from "react-router";
 import { Page } from "../Shell";
 import { useInvoices } from "../../data/queries";
 import { useSession } from "../../wallet/session";
-import { Amount, Empty, Figure, Party, StatusLabel } from "../../ui/bits";
+import { Amount, Empty, ListState, Figure, Party, StatusLabel } from "../../ui/bits";
 import { invoiceRef } from "../../lib/refs";
 import { date, nowSeconds, relative } from "../../lib/time";
 
 export function Payables() {
   const { actor } = useSession();
   const navigate = useNavigate();
-  const { data: invoices } = useInvoices();
+  const invoicesQuery = useInvoices();
+  const { data: invoices } = invoicesQuery;
   const mine = (invoices ?? []).filter((i) => i.buyer === actor?.address && i.status !== "Issued");
   const open = mine.filter((i) => i.status === "Funded" || i.status === "Defaulted" || i.status === "Confirmed");
   const sum = (l: typeof mine) => l.reduce((s, i) => s + i.faceValue, 0n);
@@ -57,7 +58,7 @@ export function Payables() {
           ))}
         </tbody>
       </table>
-      {mine.length === 0 && <Empty title="No payables">Invoices you confirm will be listed here.</Empty>}
+      {mine.length === 0 && <ListState query={invoicesQuery} empty={<Empty title="No payables">Invoices you confirm will be listed here.</Empty>} />}
     </Page>
   );
 }

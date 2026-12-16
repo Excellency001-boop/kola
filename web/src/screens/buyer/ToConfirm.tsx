@@ -7,7 +7,7 @@ import { useTx } from "../../ui/tx";
 import { kola, type Invoice } from "../../contract/kola";
 import { callSandbox } from "../../wallet/setup";
 import { toKolaError } from "../../contract/errors";
-import { Amount, Empty, Party, RecordGrid, TxLink } from "../../ui/bits";
+import { Amount, Empty, ListState, Party, RecordGrid, TxLink } from "../../ui/bits";
 import { DocumentDrop, type HashedFile } from "../../ui/DocumentDrop";
 import { invoiceRef } from "../../lib/refs";
 import { formatAmount } from "../../lib/money";
@@ -18,7 +18,8 @@ export function ToConfirm() {
   const me = actor?.address;
   const { data: profile, isLoading: loadingProfile } = useBuyerProfile(me);
   const { data: record } = useBuyerRecord(me);
-  const { data: invoices } = useInvoices();
+  const invoicesQuery = useInvoices();
+  const { data: invoices } = invoicesQuery;
   const { data: events } = useEvents();
   const pending = (invoices ?? []).filter((i) => i.buyer === me && i.status === "Issued");
   const upcoming = (invoices ?? [])
@@ -49,7 +50,12 @@ export function ToConfirm() {
           {pending.map((inv) => (
             <Request key={inv.id} inv={inv} canConfirm={profile?.status === "Verified"} />
           ))}
-          {pending.length === 0 && <Empty title="Nothing to confirm">New invoices from your suppliers will appear here as soon as they're issued.</Empty>}
+          {pending.length === 0 && (
+            <ListState
+              query={invoicesQuery}
+              empty={<Empty title="Nothing to confirm">New invoices from your suppliers will appear here as soon as they're issued.</Empty>}
+            />
+          )}
         </div>
 
         <div>

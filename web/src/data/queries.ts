@@ -6,6 +6,9 @@ import { getAccountState } from "../contract/account";
 /** Testnet closes a ledger about every 5 seconds; polling faster gains nothing. */
 const LIVE = 6_000;
 
+/** Poll at `ms`, backing off to 30 s while the RPC is failing. */
+const poll = (ms: number) => (query: { state: { status: string } }) => (query.state.status === "error" ? 30_000 : ms);
+
 export const keys = {
   config: ["config"] as const,
   invoices: ["invoices"] as const,
@@ -18,17 +21,17 @@ export const keys = {
 
 export const useConfig = () => useQuery({ queryKey: keys.config, queryFn: getConfig, staleTime: 5 * 60_000 });
 
-export const useInvoices = () => useQuery({ queryKey: keys.invoices, queryFn: getAllInvoices, refetchInterval: LIVE });
+export const useInvoices = () => useQuery({ queryKey: keys.invoices, queryFn: getAllInvoices, refetchInterval: poll(LIVE) });
 
 export function useInvoice(id: number) {
   const q = useInvoices();
   return { ...q, data: q.data?.find((i) => i.id === id) };
 }
 
-export const useEvents = () => useQuery({ queryKey: keys.events, queryFn: () => getEvents(), refetchInterval: LIVE * 2 });
+export const useEvents = () => useQuery({ queryKey: keys.events, queryFn: () => getEvents(), refetchInterval: poll(LIVE * 2) });
 
 export const useLedger = () =>
-  useQuery({ queryKey: keys.ledger, queryFn: () => server.getLatestLedger(), refetchInterval: LIVE });
+  useQuery({ queryKey: keys.ledger, queryFn: () => server.getLatestLedger(), refetchInterval: poll(LIVE) });
 
 export const useBuyerProfile = (address: string | null | undefined) =>
   useQuery({

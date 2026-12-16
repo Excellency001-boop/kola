@@ -11,7 +11,10 @@ import { Client, type Invoice as RawInvoice, type BuyerProfile as RawProfile, ty
 import { config } from "../config";
 import { KolaError, contractErrors, toKolaError } from "./errors";
 
-export const server = new rpc.Server(config.rpcUrl);
+/** Plain http is only for a local node (e.g. stellar/quickstart); public RPCs are https. */
+const allowHttp = config.rpcUrl.startsWith("http://");
+
+export const server = new rpc.Server(config.rpcUrl, { allowHttp });
 
 export type Status = "Issued" | "Confirmed" | "Funded" | "Repaid" | "Rejected" | "Cancelled" | "Defaulted";
 
@@ -113,6 +116,7 @@ function client(signer?: Signer): Client {
     contractId: config.kolaId,
     networkPassphrase: config.networkPassphrase,
     rpcUrl: config.rpcUrl,
+    allowHttp,
     publicKey: signer?.address,
     signTransaction: signer
       ? async (txXdr: string) => ({ signedTxXdr: await signer.sign(txXdr, signer.address), signerAddress: signer.address })

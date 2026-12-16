@@ -96,9 +96,9 @@ export function Start() {
           <li><b>Buyer</b><span>repays 100% to the funder on the due date, building a public record</span></li>
         </ol>
         <div className="live">
-          <div><span className="num">{invoices?.length ?? "…"}</span><span className="muted">invoices on the contract</span></div>
-          <div><span className="num">{formatAmount(volume, { decimals: 0 })}</span><span className="muted">KUSD funded</span></div>
-          <div><span className="num">{repaid}</span><span className="muted">repaid</span></div>
+          <div><span className="num">{invoices ? invoices.length : "…"}</span><span className="muted">invoices on the contract</span></div>
+          <div><span className="num">{invoices ? formatAmount(volume, { decimals: 0 }) : "…"}</span><span className="muted">KUSD funded</span></div>
+          <div><span className="num">{invoices ? repaid : "…"}</span><span className="muted">repaid</span></div>
         </div>
         <p className="note" style={{ marginTop: 16 }}>
           Contract <a className="link mono" href={links.account(config.kolaId)} target="_blank" rel="noreferrer">{shortAddress(config.kolaId, 6, 6)}</a> · immutable · source and tests in the repo

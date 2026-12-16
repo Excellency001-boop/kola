@@ -91,6 +91,56 @@ Worked example: a $10,000 invoice due in 60 days at a 97% ask, with a 0.5% proto
 The funder pays $9,700. The supplier receives $9,650 at once and the treasury $50.
 At maturity the buyer pays $10,000 to the funder: 3.1% in 60 days, about 19% a year.
 
+## How it fits together
+
+There is no Kola server and no database. The browser reads the contract over Stellar RPC and each party signs its own transactions. The one server piece, the sandbox desk, exists only so a single person can play every role on testnet.
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser (web/)"]
+    UI["Supplier · Buyer · Funder screens"]
+    Hash["SHA-256 of the invoice file<br/>(computed locally, never uploaded)"]
+  end
+  Wallet["Wallet<br/>Freighter, xBull, Lobstr…<br/>or in-browser test keys"]
+  RPC["Stellar RPC"]
+  Horizon["Horizon<br/>balances, trustlines"]
+  subgraph Chain["Stellar testnet"]
+    Kola["Kola contract<br/>invoices, registry, records"]
+    KUSD["KUSD token<br/>(Stellar Asset Contract)"]
+  end
+  Desk["Sandbox desk<br/>Vercel function<br/>admin + issuer keys"]
+
+  UI -- "getLedgerEntries: all invoices in one call<br/>getEvents: history" --> RPC
+  UI -- "simulate, then send" --> RPC
+  Hash --> UI
+  UI <-- "sign" --> Wallet
+  UI --> Horizon
+  RPC --> Kola
+  Kola -- "transfer, payer → payee" --> KUSD
+  UI -. "testnet only:<br/>register a test buyer, send test KUSD" .-> Desk
+  Desk -. "register_buyer, payment" .-> RPC
+```
+
+Where the money goes. The contract moves it directly between the parties inside each call and never holds a balance:
+
+```mermaid
+sequenceDiagram
+  participant S as Supplier
+  participant B as Buyer
+  participant K as Kola contract
+  participant F as Funder
+  participant T as Treasury
+  S->>K: create_invoice(buyer, 10,000, ask 97%, due, doc hash)
+  B->>K: confirm(id)
+  F->>K: fund(id)
+  K-->>S: 9,650 from funder (price 9,700 − fee 50)
+  K-->>T: 50 from funder
+  Note over K: invoice Funded, funder holds the claim
+  B->>K: repay(id) on or before the due date
+  K-->>F: 10,000 from buyer
+  Note over K: buyer record: +1 repaid on time
+```
+
 ## Run it yourself
 
 Requires [Rust](https://rustup.rs) (the pinned version installs automatically) and [stellar-cli 30+](https://developers.stellar.org/docs/tools/cli).

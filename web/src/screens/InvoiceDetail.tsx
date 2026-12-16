@@ -7,7 +7,7 @@ import { useSession } from "../wallet/session";
 import { useTx } from "../ui/tx";
 import { kola, type Invoice } from "../contract/kola";
 import type { KolaEvent, EventKind } from "../contract/events";
-import { Copy, Empty, RecordGrid, StatusLabel, TxLink, AccountLink, useName } from "../ui/bits";
+import { Copy, Empty, RecordGrid, StatusLabel, TxLink, AccountLink, Unavailable, useName } from "../ui/bits";
 import { Seal } from "../ui/Seal";
 import { DocumentDrop, type HashedFile } from "../ui/DocumentDrop";
 import { quote, annualYield } from "../lib/quote";
@@ -19,7 +19,13 @@ import { shortAddress } from "../lib/address";
 
 export function InvoiceDetail() {
   const id = Number(useParams().id);
-  const { data: invoice, isLoading } = useInvoice(id);
+  const { data: invoice, isLoading, isFetching, refetch, errorUpdateCount, dataUpdatedAt } = useInvoice(id);
+  if (dataUpdatedAt === 0 && errorUpdateCount > 0)
+    return (
+      <Page crumbs={<b>{invoiceRef(id)}</b>}>
+        <Unavailable retrying={isFetching} onRetry={() => void refetch()} />
+      </Page>
+    );
   if (isLoading) return <Page crumbs={<b>{invoiceRef(id)}</b>}><span className="skel" style={{ width: 240 }} /></Page>;
   if (!invoice)
     return (

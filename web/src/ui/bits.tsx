@@ -158,6 +158,48 @@ export function Empty({ title, children, action }: { title: string; children?: R
   );
 }
 
+/** The parts of a react-query result that decide what an empty list means. */
+type ListQuery = { data: unknown; errorUpdateCount: number; isFetching: boolean; refetch: () => unknown };
+
+/**
+ * True once a query has failed and has never loaded. Polling sends a query
+ * with no data back to "pending" on every attempt, so `isError` alone flickers;
+ * the error count does not reset.
+ */
+export const unreachable = (q: { data: unknown; errorUpdateCount: number }) => q.data === undefined && q.errorUpdateCount > 0;
+
+/**
+ * Shown where a list has no rows. An empty list is only "empty" once the
+ * chain has answered: before that it is loading, and if the RPC failed it is
+ * unknown, which must never read as "you have nothing".
+ */
+export function ListState({ query, empty, loading = <SkeletonBlock /> }: { query: ListQuery; empty: ReactNode; loading?: ReactNode }) {
+  if (query.data !== undefined) return <>{empty}</>;
+  if (unreachable(query)) return <Unavailable retrying={query.isFetching} onRetry={() => void query.refetch()} />;
+  return <>{loading}</>;
+}
+
+export function Unavailable({ retrying, onRetry }: { retrying: boolean; onRetry: () => void }) {
+  return (
+    <div className="empty unavailable" role="alert">
+      <h3>Can't reach Stellar testnet</h3>
+      <div>The RPC didn't answer, so this can't be read from the contract right now. Nothing here is lost: it lives on-chain.</div>
+      <button className="btn sm" disabled={retrying} onClick={onRetry}>
+        {retrying ? "Trying…" : "Try again"}
+      </button>
+    </div>
+  );
+}
+
+function SkeletonBlock() {
+  return (
+    <div className="skel-block" aria-busy="true" aria-label="Loading from the contract">
+      <span className="skel" style={{ width: "62%" }} />
+      <span className="skel" style={{ width: "44%" }} />
+    </div>
+  );
+}
+
 export function SkeletonRows({ rows = 4, cols = 6 }: { rows?: number; cols?: number }) {
   return (
     <>

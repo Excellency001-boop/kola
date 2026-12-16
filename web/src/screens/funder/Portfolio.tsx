@@ -2,7 +2,7 @@ import { useNavigate } from "react-router";
 import { Page } from "../Shell";
 import { useConfig, useInvoices } from "../../data/queries";
 import { useSession } from "../../wallet/session";
-import { Amount, Empty, Figure, Party, StatusLabel } from "../../ui/bits";
+import { Amount, Empty, ListState, Figure, Party, StatusLabel } from "../../ui/bits";
 import { quote } from "../../lib/quote";
 import { invoiceRef } from "../../lib/refs";
 import { date, nowSeconds, relative } from "../../lib/time";
@@ -11,7 +11,8 @@ export function Portfolio() {
   const { actor } = useSession();
   const navigate = useNavigate();
   const { data: cfg } = useConfig();
-  const { data: invoices } = useInvoices();
+  const invoicesQuery = useInvoices();
+  const { data: invoices } = invoicesQuery;
   const feeBps = cfg?.feeBps ?? 50;
   const held = (invoices ?? []).filter((i) => i.funder === actor?.address);
   const open = held.filter((i) => i.status === "Funded" || i.status === "Defaulted");
@@ -63,7 +64,12 @@ export function Portfolio() {
           ))}
         </tbody>
       </table>
-      {held.length === 0 && <Empty title="No positions yet">Fund a confirmed invoice and it will be tracked here until the buyer repays.</Empty>}
+      {held.length === 0 && (
+        <ListState
+          query={invoicesQuery}
+          empty={<Empty title="No positions yet">Fund a confirmed invoice and it will be tracked here until the buyer repays.</Empty>}
+        />
+      )}
     </Page>
   );
 }

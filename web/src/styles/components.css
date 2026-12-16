@@ -134,6 +134,8 @@ a.tx:hover { color: var(--ink); border-bottom-color: var(--ink); }
 .empty { padding: 48px 0; text-align: center; color: var(--muted); border-bottom: 1px solid var(--rule); }
 .empty h3 { color: var(--ink); margin-bottom: 4px; }
 .empty .btn { margin-top: 14px; }
+.empty.unavailable h3 { color: var(--warn); }
+.skel-block { display: grid; gap: 10px; padding: 18px 0; border-bottom: 1px solid var(--rule); }
 .skel { display: block; height: 12px; border-radius: 2px; background: linear-gradient(90deg, var(--wash), #F4F1EA, var(--wash)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
