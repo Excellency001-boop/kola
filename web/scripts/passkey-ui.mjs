@@ -1,6 +1,6 @@
 // The passkey flow through the real app, in Chrome.
 //
-//   node scripts/passkey-ui.mjs [base-url] [screenshot-dir]
+//   node scripts/passkey-ui.mjs [--base URL] [--shots DIR] [--out FILE.md]
 //
 // Uses the Chrome installed on this machine (no browser download) and its
 // WebAuthn virtual authenticator, which creates real passkeys and answers
@@ -8,12 +8,19 @@
 // each open a passkey account from the landing page, take one invoice from
 // registration to repayment, and then a fourth device, holding the buyer's
 // passkey as if synced, signs in and finds the buyer's account from that
-// passkey alone. Needs the app running at base-url (default: npm run dev).
+// passkey alone. Needs the app running at --base (default: npm run dev).
+// --out writes a markdown record with every transaction.
 import { chromium } from "playwright-core";
 import { writeFileSync } from "node:fs";
 
-const BASE = process.argv[2] ?? "http://localhost:5173";
-const SHOTS = process.argv[3] ?? (await import("node:os")).tmpdir();
+const arg = (name) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 ? process.argv[i + 1] : undefined;
+};
+const BASE = arg("base") ?? "http://localhost:5173";
+const SHOTS = arg("shots") ?? (await import("node:os")).tmpdir();
+const OUT = arg("out");
+const record = [];
 const stamp = Date.now().toString(36).slice(-5).toUpperCase();
 const pages = [];
 process.on("uncaughtException", async (e) => {
@@ -52,6 +59,7 @@ async function confirmed(page, title) {
   if (!cls.includes("done")) throw new Error(`${title} failed: ${text}`);
   const href = await item.locator("a").getAttribute("href").catch(() => null);
   log(`✓ ${title}  ${href ?? ""}`);
+  record.push({ step: title.replace(/^Issue invoice for$/, "Issue invoice (800 KUSD)"), href });
   return href;
 }
 
@@ -62,6 +70,8 @@ async function openAccount(d, company) {
   await d.page.getByText("is yours").waitFor({ timeout: 90_000 });
   const session = JSON.parse(await d.page.evaluate(() => localStorage.getItem("kola.session.v1")));
   log(`✓ ${d.name}: passkey account ${session.address}`);
+  const deploy = await d.page.locator(".steps a").getAttribute("href").catch(() => null);
+  record.push({ step: `Open ${d.name} account from the landing page`, href: deploy });
   return session.address;
 }
 
@@ -134,6 +144,33 @@ if (recovered !== bAddr) throw new Error(`new device found ${recovered}, expecte
 log(`✓ new device signed in to the buyer's account ${recovered}`);
 await N.page.screenshot({ path: `${SHOTS}/5-new-device.png` });
 
-writeFileSync(`${SHOTS}/result.json`, JSON.stringify({ id, sAddr, bAddr, fAddr }, null, 2));
+if (OUT) {
+  const short = (h) => (h ? `[\`${h.split("/").pop().slice(0, 16)}…\`](${h})` : "n/a");
+  const acct = (a) => `[\`${a}\`](https://stellar.expert/explorer/testnet/contract/${a})`;
+  writeFileSync(
+    OUT,
+    [
+      "# Passkey run through the app",
+      "",
+      `Produced by \`web/scripts/passkey-ui.mjs\` against ${BASE} on ${new Date().toISOString().slice(0, 10)}. Chrome's WebAuthn virtual authenticator stood in for three phones. It creates real passkeys and returns real WebAuthn signatures, so every button below was pressed in the real UI and every action was signed by a passkey and checked on-chain.`,
+      "",
+      "| Party | Passkey account |",
+      "|---|---|",
+      `| Supplier | ${acct(sAddr)} |`,
+      `| Buyer | ${acct(bAddr)} |`,
+      `| Funder | ${acct(fAddr)} |`,
+      "",
+      `Invoice #${id}, repaid.`,
+      "",
+      "| Step | Transaction |",
+      "|---|---|",
+      ...record.map((r) => `| ${r.step} | ${short(r.href)} |`),
+      "",
+      `Then a fourth browser, holding only a copy of the buyer's passkey (as if synced to a new phone) and nothing in storage, pressed *I already have one* and was signed in to ${acct(bAddr)}: the public key was recovered from one signature and matched to the account on-chain.`,
+      "",
+    ].join("\n"),
+  );
+  log(`wrote ${OUT}`);
+}
 await browser.close();
 log("done");
