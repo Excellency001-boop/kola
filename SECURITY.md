@@ -59,6 +59,25 @@ These are deliberate, and each would change before real money.
 - **Invoice spam.** A supplier can issue many invoices to a verified buyer. They cost the supplier fees, can't be funded unless the buyer confirms, and the buyer can ignore them. Rejecting does add to the buyer's `rejected` count, so that count says as much about the suppliers invoicing a buyer as about the buyer. Repayments and defaults are the credit signal.
 - **Hash squatting.** Someone who obtains a supplier's invoice file could register it first, against the same buyer. The buyer rejects that invoice, which frees the hash, and the real supplier registers it. The squatter can't be paid, because only the buyer confirms.
 
+## Passkey accounts and the relay
+
+[contracts/passkey-account](contracts/passkey-account/src/lib.rs) authorises a call only if all of these hold, checked in `__check_auth`:
+
+| Check | Test |
+|---|---|
+| `clientDataJSON` is a `webauthn.get` response (not a registration) | `rejects_registration_responses` |
+| Its challenge is this authorisation's payload, so a signature can't be reused for another call | `rejects_a_signature_made_for_another_authorisation` |
+| The authenticator verified the user (biometric or PIN), not just presence | `requires_user_verification` |
+| The P-256 signature covers the exact `authenticatorData` and `clientDataJSON` | `rejects_tampered_authenticator_data`, `rejects_tampered_client_data` |
+| It was made by this account's key | `rejects_another_passkey` |
+| It is the low-S form; the malleated twin is refused | `rejects_the_high_s_twin_of_a_valid_signature` |
+
+Replay of a whole authorisation is prevented by Soroban itself: each carries a nonce and an expiry ledger.
+
+The relay ([web/server/relay.ts](web/server/relay.ts)) holds a key that only pays fees. It refuses any call that isn't to the Kola contract, any authorisation that uses source-account credentials (which would make the relay's key the signer), and any authorisation by a non-contract address, and it caps the fee it will pay. The worst a misbehaving client can do is spend the relay's testnet XLM on valid Kola calls. Rate limiting would be needed before mainnet.
+
+What a passkey account gives up: there is no recovery key. A lost passkey is a lost account, softened by passkeys that sync across a person's devices. A production version would add a second signer or a time-locked recovery.
+
 ## Storage lifetime
 
 Invoices, profiles, records and document locks are persistent entries kept alive for 120 days and topped up whenever they are touched ([storage.rs](contracts/kola/src/storage.rs)). An entry that goes untouched longer is archived, not deleted, and restored on its next use.

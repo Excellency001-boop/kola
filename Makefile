@@ -1,4 +1,4 @@
-.PHONY: build test fmt lint check demo web-install web-dev web-check seed
+.PHONY: build test fmt lint check demo web-install web-dev web-check seed passkey-e2e
 
 build:
 	stellar contract build
@@ -33,3 +33,7 @@ web-check:
 # Seeds the public testnet contract with the demo book (needs the kola-* keys).
 seed:
 	./scripts/seed-testnet.sh
+
+# Passkey accounts through the whole lifecycle on testnet (needs `make web-dev` running).
+passkey-e2e:
+	cd web && node scripts/passkey-e2e.ts

@@ -8,17 +8,16 @@
  * 2. Send test KUSD, which only the issuer can create.
  *
  * Secrets come from the environment (KOLA_ADMIN_SECRET, KOLA_ISSUER_SECRET)
- * and never reach the browser.
+ * and never reach the browser. Both G… accounts and C… passkey accounts work.
  */
-import { BASE_FEE, Horizon, Keypair, Operation, StrKey, TransactionBuilder, Asset, rpc } from "@stellar/stellar-sdk";
+import { Address, BASE_FEE, Horizon, Operation, StrKey, TransactionBuilder, Asset, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { basicNodeSigner } from "@stellar/stellar-sdk/contract";
 import { Client } from "../src/contract/generated.js";
+import { HttpError, KOLA_ID, PASSPHRASE, RPC_URL, failure, secret, serialized, withSeqRetry } from "./shared.js";
 
-const RPC_URL = process.env.KOLA_RPC_URL ?? "https://soroban-testnet.stellar.org";
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
-const PASSPHRASE = "Test SDF Network ; September 2015";
-const KOLA_ID = process.env.VITE_KOLA_CONTRACT_ID ?? "CDC3372SOEBIGCDTQVZIW3LYAA4UV4GZVH3UWOZGWV5P4TW5LWP7XYS7";
 const KUSD = new Asset("KUSD", "GAHMOCWQZNZA2JRHDNVFWGM2GQRLHW747MZBMV6XQ4AF3BOJJ3FNQLTX");
+const KUSD_DECIMALS = 7;
 const GRANT = "25000";
 const TOP_UP_BELOW = 10_000;
 const COUNTRIES = new Set(["NG", "GH", "KE", "ZA", "CI", "SN", "EG", "RW", "TZ", "UG"]);
@@ -31,44 +30,6 @@ export interface SandboxResponse {
   ok: boolean;
   message: string;
   hash?: string;
-}
-
-/**
- * One signing account can only have one transaction in flight (sequence
- * numbers), so requests for the same signer are queued, and a stale
- * sequence is retried once.
- */
-const queues = new Map<string, Promise<unknown>>();
-function serialized<T>(signer: string, job: () => Promise<T>): Promise<T> {
-  const prev = queues.get(signer) ?? Promise.resolve();
-  const run = prev.catch(() => undefined).then(job);
-  queues.set(signer, run.catch(() => undefined));
-  return run;
-}
-
-async function withSeqRetry<T>(job: () => Promise<T>): Promise<T> {
-  try {
-    return await job();
-  } catch (err) {
-    if (!/bad_seq|txBadSeq/i.test(String(err))) throw err;
-    await new Promise((r) => setTimeout(r, 1500));
-    return job();
-  }
-}
-
-class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-function secret(name: string): Keypair {
-  const value = process.env[name];
-  if (!value) throw new HttpError(503, "The sandbox desk isn't configured on this deployment.");
-  return Keypair.fromSecret(value);
 }
 
 async function onboardBuyer(address: string, rawName: string, rawCountry?: string): Promise<SandboxResponse> {
@@ -108,6 +69,7 @@ async function onboardBuyer(address: string, rawName: string, rawCountry?: strin
 }
 
 async function sendKusd(address: string): Promise<SandboxResponse> {
+  if (StrKey.isValidContract(address)) return sendKusdToContract(address);
   const issuer = secret("KOLA_ISSUER_SECRET");
   const horizon = new Horizon.Server(HORIZON_URL);
   const target = await horizon.loadAccount(address).catch(() => {
@@ -138,19 +100,59 @@ async function sendKusd(address: string): Promise<SandboxResponse> {
   return { ok: true, message: `Sent ${GRANT} KUSD.`, hash };
 }
 
+/**
+ * Contract accounts (passkey accounts) hold KUSD inside the token contract,
+ * with no trustline, so the issuer sends it with the token's `transfer`,
+ * which for the issuer creates the KUSD.
+ */
+async function sendKusdToContract(address: string): Promise<SandboxResponse> {
+  const issuer = secret("KOLA_ISSUER_SECRET");
+  const server = new rpc.Server(RPC_URL);
+  const sac = KUSD.contractId(PASSPHRASE);
+  const call = (fn: string, args: ReturnType<typeof nativeToScVal>[]) =>
+    Operation.invokeContractFunction({ contract: sac, function: fn, args });
+
+  const probe = new TransactionBuilder(await server.getAccount(issuer.publicKey()), { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+    .addOperation(call("balance", [new Address(address).toScVal()]))
+    .setTimeout(60)
+    .build();
+  const sim = await server.simulateTransaction(probe);
+  if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) throw new HttpError(502, "Couldn't read the account's KUSD balance.");
+  const balance = BigInt(scValToNative(sim.result.retval) as bigint);
+  if (balance >= BigInt(TOP_UP_BELOW) * 10n ** BigInt(KUSD_DECIMALS)) return { ok: true, message: "Balance is already above 10,000 KUSD." };
+
+  const amount = BigInt(GRANT) * 10n ** BigInt(KUSD_DECIMALS);
+  const hash = await serialized(issuer.publicKey(), () =>
+    withSeqRetry(async () => {
+      const source = await server.getAccount(issuer.publicKey());
+      const raw = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+        .addOperation(call("transfer", [new Address(issuer.publicKey()).toScVal(), new Address(address).toScVal(), nativeToScVal(amount, { type: "i128" })]))
+        .setTimeout(60)
+        .build();
+      const tx = await server.prepareTransaction(raw);
+      tx.sign(issuer);
+      const sent = await server.sendTransaction(tx);
+      if (sent.status === "ERROR") throw new Error(`send failed: ${sent.errorResult?.result().switch().name ?? "unknown"}`);
+      const final = await server.pollTransaction(sent.hash, { attempts: 30 });
+      if (final.status !== "SUCCESS") throw new HttpError(502, "The transfer did not confirm. Try again.");
+      return sent.hash;
+    }),
+  );
+  return { ok: true, message: `Sent ${GRANT} KUSD.`, hash };
+}
+
 /** Validates the request and runs it. Returns an HTTP status and JSON body. */
 export async function handleSandbox(body: unknown): Promise<{ status: number; body: SandboxResponse }> {
   try {
     const req = body as Partial<SandboxRequest> | null;
-    if (!req || typeof req !== "object" || typeof req.address !== "string" || !StrKey.isValidEd25519PublicKey(req.address))
-      throw new HttpError(400, "A valid G… account address is required.");
+    const address = typeof req?.address === "string" ? req.address : "";
+    if (!req || typeof req !== "object" || !(StrKey.isValidEd25519PublicKey(address) || StrKey.isValidContract(address)))
+      throw new HttpError(400, "A valid G… or C… account address is required.");
     if (req.action === "onboard-buyer")
-      return { status: 200, body: await onboardBuyer(req.address, String(req.name ?? ""), req.country) };
-    if (req.action === "send-kusd") return { status: 200, body: await sendKusd(req.address) };
+      return { status: 200, body: await onboardBuyer(address, String(req.name ?? ""), req.country) };
+    if (req.action === "send-kusd") return { status: 200, body: await sendKusd(address) };
     throw new HttpError(400, "Unknown action.");
   } catch (err) {
-    const status = err instanceof HttpError ? err.status : 500;
-    const message = err instanceof Error ? err.message : "Unexpected error.";
-    return { status, body: { ok: false, message } };
+    return failure(err);
   }
 }

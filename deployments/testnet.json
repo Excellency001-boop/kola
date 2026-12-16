@@ -26,6 +26,14 @@
     "deploy_tx": "046163c0d016c29f3741c1c3d0da904067e575a0d3d8a28e08a252f542da1ed9",
     "note": "Test dollar issued for Kola on testnet. Not USDC and has no value."
   },
+  "passkey_accounts": {
+    "wasm_sha256": "84db29f9d6d66f4e06dc382c724fbc5d1b8f9bbb84106ef23f16554f70ed95c9",
+    "upload_tx": "013ef6e7b2303f65cffb1e579346ebd5b5be7ded412e63a1888cb787faa57fb4",
+    "relayer": "GDIUTGECIL7DZJW6VUBNYEJTTIHTKWMBR7FPBJG2ZWQSVAKZFUVIPQJT",
+    "address_rule": "deployed by the relayer with salt = SHA-256(passkey public key)",
+    "note": "The relayer only pays fees. It has no role in Kola and can't authorise anything for a passkey account.",
+    "recorded_run": "deployments/passkey-run.md"
+  },
   "built_with": {
     "rust": "1.100.1",
     "soroban_sdk": "30.0.0",

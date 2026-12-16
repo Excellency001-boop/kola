@@ -72,6 +72,23 @@ This creates fresh testnet accounts, a fresh test dollar and a fresh Kola contra
 - That goods were delivered. The buyer's confirmation stands in for that: once it confirms, it owes the face value, and it cannot withdraw the confirmation.
 - Legal enforceability. Kola records an on-chain acknowledgement of debt; turning that into a claim a court accepts is work for a real launch.
 
+## Passkey accounts: no wallet, no seed phrase, no XLM
+
+A supplier in Lagos shouldn't need a browser extension, a 24-word phrase or a balance of XLM to get paid. On Kola any party can be a **passkey account**: a small contract ([contracts/passkey-account](contracts/passkey-account/src/lib.rs)) controlled by the passkey on their phone or laptop and unlocked by a fingerprint or face. Kola doesn't know or care: `require_auth()` works the same for a passkey account as for any wallet.
+
+- **On-chain check.** The account's `__check_auth` verifies the WebAuthn response itself: the passkey signed this exact authorisation (the Soroban payload is the WebAuthn challenge), the user was verified, and the P-256 signature is valid, using Stellar's native `secp256r1` verification.
+- **Someone else pays the fee.** A relay ([web/server/relay.ts](web/server/relay.ts)) submits each call and pays its fee. It only relays calls to Kola, and only authorisations signed by the accounts themselves, so its key can't be made to act for anyone.
+- **The address follows from the key.** Each account is deployed at an address derived from its public key, so nobody can claim it with another key.
+
+**Recorded run** ([deployments/passkey-run.md](deployments/passkey-run.md)): three passkey accounts take an invoice through registration, issue, confirmation, funding and repayment on testnet, and two attacks are refused: a different passkey signing as the buyer (rejected on-chain), and a request to move KUSD outside Kola (rejected by the relay). Run it yourself:
+
+```bash
+cd web && npm run dev            # in one terminal
+node scripts/passkey-e2e.ts      # in another: new accounts, new hashes
+```
+
+The script's passkeys are software keys that answer exactly as a browser's does; the signing, relay and on-chain verification are the production paths. Signing in with a device passkey in the app is the next step.
+
 ## Lifecycle
 
 Buyer onboarding:
@@ -148,7 +165,7 @@ sequenceDiagram
 Requires [Rust](https://rustup.rs) (the pinned version installs automatically) and [stellar-cli 30+](https://developers.stellar.org/docs/tools/cli).
 
 ```bash
-make test    # 34 unit tests
+make test    # 45 unit tests: Kola and the passkey account
 make lint    # rustfmt + clippy, warnings are errors
 make build   # optimised contract WASM (needs stellar-cli: soroban-sdk 30 builds only through it)
 make demo    # full lifecycle on testnet, see above
@@ -181,6 +198,9 @@ contracts/kola/src/
   events.rs   one event per state change
   errors.rs   stable error codes
   test.rs     unit tests
+contracts/passkey-account/src/
+  lib.rs      an account controlled by one WebAuthn passkey
+  test.rs     real P-256 signatures in browser format, and each way they can be wrong
 scripts/demo.sh        end-to-end run on testnet with a fresh contract
 scripts/seed-testnet.sh  the seeded book on the public contract
 demo/invoices/         sample invoices (fictional companies); their hashes are on-chain
@@ -193,6 +213,9 @@ web/src/
   screens/    supplier, buyer, funder, invoice document, activity
   ui/ styles/ components and the design system (IBM Plex, no UI framework)
 web/server/sandbox.ts  testnet-only onboarding desk (see above)
+web/server/relay.ts    fee-paying relay for passkey accounts
+web/src/passkey/       passkey ↔ Soroban authorisation, shared by browser, relay and script
+web/scripts/passkey-e2e.ts  the passkey lifecycle on testnet
 ```
 
 ## Stack
