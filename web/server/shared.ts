@@ -34,14 +34,31 @@ export function serialized<T>(signer: string, job: () => Promise<T>): Promise<T>
   return run;
 }
 
-export async function withSeqRetry<T>(job: () => Promise<T>): Promise<T> {
-  try {
-    return await job();
-  } catch (err) {
-    if (!/bad_seq|txBadSeq/i.test(String(err))) throw err;
-    await new Promise((r) => setTimeout(r, 1500));
-    return job();
+/**
+ * A transaction the network never included. Each key is shared by every
+ * serverless instance, so two can build on the same sequence number; the
+ * loser is rejected (bad sequence) or dropped (never found). Both are safe
+ * to rebuild and resend.
+ */
+export class Dropped extends Error {}
+
+export async function withSeqRetry<T>(job: () => Promise<T>, attempts = 4): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await job();
+    } catch (err) {
+      const clash = err instanceof Dropped || /bad_seq|txBadSeq/i.test(String(err));
+      if (!clash || attempt >= attempts) throw clash ? new HttpError(503, "Testnet is busy. Try again in a moment.") : err;
+      // Spread retries so instances that clashed don't clash again.
+      await new Promise((r) => setTimeout(r, 800 + Math.random() * 1600));
+    }
   }
+}
+
+/** Waits for a sent transaction; a dropped one throws Dropped so it is retried. */
+export function checkFinal(status: string, failed: string): void {
+  if (status === "NOT_FOUND") throw new Dropped("Transaction was dropped.");
+  if (status !== "SUCCESS") throw new HttpError(502, failed);
 }
 
 /** Turns any thrown error into an HTTP status and a JSON body. */

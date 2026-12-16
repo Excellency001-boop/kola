@@ -13,7 +13,7 @@
 import { Address, BASE_FEE, Horizon, Operation, StrKey, TransactionBuilder, Asset, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { basicNodeSigner } from "@stellar/stellar-sdk/contract";
 import { Client } from "../src/contract/generated.js";
-import { HttpError, KOLA_ID, PASSPHRASE, RPC_URL, failure, secret, serialized, withSeqRetry } from "./shared.js";
+import { HttpError, KOLA_ID, PASSPHRASE, RPC_URL, checkFinal, failure, secret, serialized, withSeqRetry } from "./shared.js";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const KUSD = new Asset("KUSD", "GAHMOCWQZNZA2JRHDNVFWGM2GQRLHW747MZBMV6XQ4AF3BOJJ3FNQLTX");
@@ -93,7 +93,7 @@ async function sendKusd(address: string): Promise<SandboxResponse> {
       const sent = await server.sendTransaction(tx);
       if (sent.status === "ERROR") throw new Error(`send failed: ${sent.errorResult?.result().switch().name ?? "unknown"}`);
       const final = await server.pollTransaction(sent.hash, { attempts: 30 });
-      if (final.status !== "SUCCESS") throw new HttpError(502, "The payment did not confirm. Try again.");
+      checkFinal(final.status, "The payment failed on-chain.");
       return sent.hash;
     }),
   );
@@ -134,7 +134,7 @@ async function sendKusdToContract(address: string): Promise<SandboxResponse> {
       const sent = await server.sendTransaction(tx);
       if (sent.status === "ERROR") throw new Error(`send failed: ${sent.errorResult?.result().switch().name ?? "unknown"}`);
       const final = await server.pollTransaction(sent.hash, { attempts: 30 });
-      if (final.status !== "SUCCESS") throw new HttpError(502, "The transfer did not confirm. Try again.");
+      checkFinal(final.status, "The transfer failed on-chain.");
       return sent.hash;
     }),
   );

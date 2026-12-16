@@ -18,7 +18,7 @@
 import { Address, BASE_FEE, Operation, StrKey, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import { accountAddress, accountSalt } from "../src/passkey/webauthn.js";
-import { HttpError, KOLA_ID, PASSPHRASE, RPC_URL, failure, secret, serialized, withSeqRetry } from "./shared.js";
+import { HttpError, KOLA_ID, PASSPHRASE, RPC_URL, checkFinal, failure, secret, serialized, withSeqRetry } from "./shared.js";
 
 /** SHA-256 of contracts/passkey-account's WASM, uploaded to testnet. */
 export const PASSKEY_ACCOUNT_WASM = process.env.KOLA_PASSKEY_WASM ?? "84db29f9d6d66f4e06dc382c724fbc5d1b8f9bbb84106ef23f16554f70ed95c9";
@@ -46,10 +46,10 @@ async function createAccount(publicKeyHex: string): Promise<RelayResponse> {
   const address = accountAddress(relayer.publicKey(), publicKey, PASSPHRASE);
   const rpcServer = server();
 
-  if (await accountExists(rpcServer, address)) return { ok: true, message: "Account already exists.", address };
-
   const sent = await serialized(relayer.publicKey(), () =>
     withSeqRetry(async () => {
+      // Checked on every attempt, so a retry never deploys twice.
+      if (await accountExists(rpcServer, address)) return null;
       const source = await rpcServer.getAccount(relayer.publicKey());
       const raw = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
         .addOperation(
@@ -65,6 +65,7 @@ async function createAccount(publicKeyHex: string): Promise<RelayResponse> {
       return sendAndWait(rpcServer, await rpcServer.prepareTransaction(raw), relayer);
     }),
   );
+  if (!sent) return { ok: true, message: "Account already exists.", address };
   return { ok: true, message: "Account created.", address, hash: sent };
 }
 
@@ -133,7 +134,7 @@ async function sendAndWait(rpcServer: rpc.Server, tx: ReturnType<TransactionBuil
   const sent = await rpcServer.sendTransaction(tx);
   if (sent.status === "ERROR") throw new Error(`send failed: ${sent.errorResult?.result().switch().name ?? "unknown"}`);
   const final = await rpcServer.pollTransaction(sent.hash, { attempts: 30 });
-  if (final.status !== "SUCCESS") throw new HttpError(502, `Transaction ${sent.hash} did not succeed (${final.status}).`);
+  checkFinal(final.status, `Transaction ${sent.hash} failed on-chain.`);
   return sent.hash;
 }
 
