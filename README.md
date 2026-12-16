@@ -2,6 +2,8 @@
 
 **Buyer-confirmed invoice financing for African SMEs, settled in stablecoins on Stellar.**
 
+African suppliers wait 60 to 120 days to be paid by the large companies they sell to, and factoring, the product built for that wait, barely reaches them: Africa is about 1.3% of world factoring volume, most of it in South Africa. [Why Kola, and for whom](docs/market.md) sets out the market with sources.
+
 A supplier registers an invoice against a verified buyer. The buyer confirms the debt on-chain. A funder pays the supplier early at a discount, and the buyer repays the funder at maturity, all through one Soroban contract that never holds funds.
 
 > **Status: in development for Stellar Hacks: Full Orbit (Dec 14–29, 2026).**
@@ -183,6 +185,7 @@ scripts/demo.sh        end-to-end run on testnet with a fresh contract
 scripts/seed-testnet.sh  the seeded book on the public contract
 demo/invoices/         sample invoices (fictional companies); their hashes are on-chain
 deployments/           deployed contract IDs, the seed and a recorded demo run
+docs/market.md         the market case, with sources
 web/src/
   contract/   the only code that talks to the chain: reads, writes, events, errors
   data/       queries over contract state (polling, no backend)
