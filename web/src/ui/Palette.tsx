@@ -12,7 +12,7 @@ import { statusLabel } from "./bits";
 
 interface Item {
   id: string;
-  group: "Go to" | "Invoices" | "Check" | "Role" | "On-chain";
+  group: "Go to" | "Invoices" | "Buyers" | "Check" | "Role" | "On-chain";
   label: string;
   hint?: string;
   run(): void;
@@ -78,6 +78,7 @@ export function Palette({ onClose }: { onClose(): void }) {
     const nav: Item[] = [
       { id: "verify", group: "Go to", label: "Verify a document", hint: "Has it been financed?", run: go("/verify") },
       { id: "activity", group: "Go to", label: "Activity", hint: "Every contract event", run: go("/activity") },
+      { id: "buyers", group: "Go to", label: "Buyer records", hint: "Who pays on time", run: go("/buyers") },
       { id: "new", group: "Go to", label: "New invoice", hint: "Supplier", run: () => { setRole("supplier"); navigate("/supplier/new"); } },
       { id: "market", group: "Go to", label: "Confirmed invoices to fund", hint: "Funder", run: () => { setRole("funder"); navigate("/funder"); } },
       { id: "confirm", group: "Go to", label: "Invoices to confirm", hint: "Buyer", run: () => { setRole("buyer"); navigate("/buyer"); } },
@@ -116,9 +117,23 @@ export function Palette({ onClose }: { onClose(): void }) {
       .slice(0, 6)
       .map(invoiceItem);
 
+    // Buyers by name or registration number, straight to their record.
+    const buyerItems: Item[] = words.length && !HEX.test(q)
+      ? [...(buyers ?? new Map()).entries()]
+          .filter(([address, b]) => b.profile && matches(`${b.profile.name} ${b.profile.registrationId} ${address}`.toLowerCase(), words))
+          .slice(0, 4)
+          .map(([address, b]) => ({
+            id: `buyer-${address}`,
+            group: "Buyers" as const,
+            label: `${b.profile!.name} · buyer record`,
+            hint: b.record.repaidOnTime + b.record.repaidLate + b.record.defaulted ? `${b.record.repaidOnTime} on time` : "no repayments yet",
+            run: go(`/buyers/${address}`),
+          }))
+      : [];
+
     // With no query, show the newest invoices after the commands.
     const recent = words.length ? [] : (invoices ?? []).slice(0, 4).map(invoiceItem);
-    return [...out, ...found, ...fixed, ...recent];
+    return [...out, ...buyerItems, ...found, ...fixed, ...recent];
     // nameOf and go are stable enough for a list rebuilt per keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, invoices, buyers]);

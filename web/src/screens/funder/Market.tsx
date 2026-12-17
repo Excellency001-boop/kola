@@ -149,7 +149,7 @@ function FundPanel({ inv, buyer, meIsSupplier }: { inv: Invoice; buyer?: { profi
       {buyer?.profile && (
         <div className="panel">
           <div className="panel-h">
-            <h3>{buyer.profile.name}</h3>
+            <h3><Link className="link" to={`/buyers/${inv.buyer}`}>{buyer.profile.name}</Link></h3>
             <span className="eyebrow ok">{buyer.profile.status}</span>
           </div>
           <div className="panel-b">

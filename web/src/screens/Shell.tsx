@@ -41,6 +41,7 @@ function Nav() {
       {role === "buyer" && [item("/buyer", "To confirm", toConfirm, true), item("/buyer/payables", "Payables", owed)]}
       {role === "funder" && [item("/funder", "Confirmed invoices", market), item("/funder/portfolio", "Portfolio", held)]}
       {item("/activity", "Activity")}
+      {item("/buyers", "Buyer records")}
       {item("/verify", "Verify a document")}
     </ul>
   );

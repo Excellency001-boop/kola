@@ -92,6 +92,27 @@ stellar contract invoke --network testnet --send no \
 
 `--send no` only simulates, so any public address works as the source.
 
+## Buyer records: trade credit anyone can check
+
+Every buyer on Kola carries a payment record that only the contract writes: confirmations, rejections, repayments on time or late, and defaults. No function edits it, and a default stays even after a late repayment. The record is a by-product of normal use: a buyer builds a payment history any lender can read just by confirming and paying its invoices through Kola.
+
+**[/buyers](https://kola-brown.vercel.app/buyers)** lists every buyer the contract has a profile for, ordered by track record. Each buyer's page (for example [Mainland Foods Ltd](https://kola-brown.vercel.app/buyers/GAF3BINMNKTFZFXFQLPPN2XL7WCKXIMIPYA5OQOGMCZG7FREIQOVUR4Y), the fictional seeded buyer) shows:
+
+- the share paid by the due date, the median days early or late, the volume repaid and what is owed to funders now;
+- a chart of each payment against its due date, with the same data as a table;
+- the two signatures behind the identity: registered by Kola, accepted from the buyer's own address;
+- the CLI command that returns the same record:
+
+```bash
+stellar contract invoke --network testnet --send no \
+  --id CDC3372SOEBIGCDTQVZIW3LYAA4UV4GZVH3UWOZGWV5P4TW5LWP7XYS7 \
+  --source-account GDIUTGECIL7DZJW6VUBNYEJTTIHTKWMBR7FPBJG2ZWQSVAKZFUVIPQJT \
+  -- buyer_record --buyer GAF3BINMNKTFZFXFQLPPN2XL7WCKXIMIPYA5OQOGMCZG7FREIQOVUR4Y
+# {"confirmed":5,"defaulted":0,"rejected":1,"repaid_late":0,"repaid_on_time":2,"volume_repaid":"155000000000"}
+```
+
+Payment timing comes from each invoice's due date and the ledger time of its repayment, both in contract storage. The rules are tested in [web/src/lib/credit.test.ts](web/src/lib/credit.test.ts).
+
 ## Passkey accounts: no wallet, no seed phrase, no XLM
 
 A supplier in Lagos shouldn't need a browser extension, a 24-word phrase or a balance of XLM to get paid. On Kola any party can be a **passkey account**: a small contract ([contracts/passkey-account](contracts/passkey-account/src/lib.rs)) controlled by the passkey on their phone or laptop and unlocked by a fingerprint or face. Kola doesn't know or care: `require_auth()` works the same for a passkey account as for any wallet.
@@ -237,9 +258,10 @@ web/src/
   contract/   the only code that talks to the chain: reads, writes, events, errors
   data/       queries over contract state (polling, no backend)
   wallet/     wallet kit and in-browser test accounts
-  screens/    supplier, buyer, funder, invoice document, activity, document check
+  screens/    supplier, buyer, funder, invoice document, activity, document check,
+              buyer records
   ui/ styles/ components and the design system (IBM Plex, no UI framework),
-              the live event tape and the ⌘K command menu
+              the live event tape, the ⌘K command menu, the payment-timing chart
 web/server/sandbox.ts  testnet-only onboarding desk (see above)
 web/server/relay.ts    fee-paying relay for passkey accounts
 web/src/passkey/       passkey ↔ Soroban authorisation, shared by browser, relay and script

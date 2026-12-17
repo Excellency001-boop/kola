@@ -274,7 +274,7 @@ function Verdict({ lookup, history, digest }: { lookup: Lookup; history: Invoice
           </div>
           <div>
             <div className="doc-k">Buyer</div>
-            <Party address={locked.buyer} />
+            <Link to={`/buyers/${locked.buyer}`}><Party address={locked.buyer} /></Link>
           </div>
           <div>
             <div className="doc-k">{locked.funder ? "Claim held by" : "Due"}</div>

@@ -111,3 +111,14 @@
   .start .tape { order: 6; }
   .start-l > .note { order: 7; }
 }
+
+@media (max-width: 760px) {
+  .bfile-top { flex-direction: column; gap: 10px; }
+  .bfile-name { font-size: 24px; }
+}
+
+@media (max-width: 760px) {
+  /* The chart shows due dates; on a phone the table keeps what it adds: amount and timing. */
+  .content table.ptable.pay { display: table; white-space: normal; }
+  .ptable.pay th:nth-child(3), .ptable.pay td:nth-child(3), .ptable.pay th:nth-child(4), .ptable.pay td:nth-child(4) { display: none; }
+}

@@ -94,7 +94,7 @@ function Detail({ invoice: inv }: { invoice: Invoice }) {
           <div className="doc-parties">
             <div>
               <div className="doc-k">Owed by</div>
-              {buyerName}
+              <Link className="link" to={`/buyers/${inv.buyer}`}>{buyerName}</Link>
               <br />
               <span className="muted">
                 {profile ? `${profile.registrationId} · ${profile.country}` : "Unregistered"}
@@ -216,7 +216,7 @@ function Detail({ invoice: inv }: { invoice: Invoice }) {
           {record && (
             <div className="panel">
               <div className="panel-h">
-                <h3>{buyerName}</h3>
+                <h3><Link className="link" to={`/buyers/${inv.buyer}`}>{buyerName}</Link></h3>
                 <span className={`eyebrow ${profile?.status === "Verified" ? "ok" : ""}`}>{profile?.status ?? "—"}</span>
               </div>
               <div className="panel-b">

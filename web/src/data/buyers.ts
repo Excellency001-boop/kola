@@ -12,11 +12,11 @@ export interface BuyerEntry {
 }
 
 /**
- * Verified buyers a supplier can invoice. The contract has no list function,
- * so candidates come from registry events, past invoices, the sandbox buyer
- * and the demo buyer; each is then checked against the contract.
+ * Every buyer the contract has a profile for. The contract has no list
+ * function, so candidates come from registry events, past invoices, the
+ * sandbox buyer and the demo buyer; each is then read from the contract.
  */
-export function useVerifiedBuyers() {
+export function useBuyerRegistry() {
   const { data: events } = useEvents();
   const { data: invoices } = useInvoices();
   const { session } = useSession();
@@ -28,16 +28,22 @@ export function useVerifiedBuyers() {
   ];
   const unique = [...new Set(candidates)].sort();
   return useQuery({
-    queryKey: ["verified-buyers", unique.join(",")],
+    queryKey: ["buyer-registry", unique.join(",")],
     queryFn: async (): Promise<BuyerEntry[]> => {
       const rows = await Promise.all(
         unique.map(async (address) => {
           const profile = await getBuyerProfile(address);
-          return profile?.status === "Verified" ? { address, profile, record: await getBuyerRecord(address) } : null;
+          return profile ? { address, profile, record: await getBuyerRecord(address) } : null;
         }),
       );
       return rows.filter((r): r is BuyerEntry => r !== null).sort((a, b) => a.profile.name.localeCompare(b.profile.name));
     },
     staleTime: 20_000,
   });
+}
+
+/** Verified buyers a supplier can invoice. */
+export function useVerifiedBuyers() {
+  const q = useBuyerRegistry();
+  return { ...q, data: q.data?.filter((b) => b.profile.status === "Verified") };
 }
