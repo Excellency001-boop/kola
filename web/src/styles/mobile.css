@@ -81,3 +81,33 @@
   .feed li > :nth-child(3) { grid-column: 1 / -1; }
   .feed li > :nth-child(4) { grid-column: 1 / -1; }
 }
+
+@media (max-width: 760px) {
+  .verify-paste { grid-template-columns: minmax(0, 1fr) auto; }
+  .verify-paste .eyebrow { grid-column: 1 / -1; }
+  .verdict-card { grid-template-columns: 1fr 1fr; }
+  .verdict h2 { font-size: 18px; }
+}
+
+@media (max-width: 760px) {
+  .way-tabs button { padding: 10px 10px 9px; }
+  .way-tabs button small { display: none; }
+  .way-body { padding: 18px 16px 20px; }
+  .tape li { grid-template-columns: 52px 62px minmax(0, 1fr) auto; }
+  .tape li .tx { display: none; }
+  .resume { flex-wrap: wrap; }
+}
+
+/* Landing on a phone: the way in comes right after the pitch, the proof after it. */
+@media (max-width: 760px) {
+  .start { display: flex; flex-direction: column; padding: 24px 20px 32px; }
+  .start-l { display: contents; }
+  .start .brand { order: 0; }
+  .start h1 { order: 1; margin-top: 32px; font-size: 30px; }
+  .start .lede { order: 2; font-size: 14px; }
+  .start-r { order: 3; margin: 26px -20px 0; padding: 24px 20px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .start .flow { order: 4; }
+  .start .live { order: 5; }
+  .start .tape { order: 6; }
+  .start-l > .note { order: 7; }
+}

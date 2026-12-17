@@ -9,6 +9,7 @@ import { Market } from "./screens/funder/Market";
 import { Portfolio } from "./screens/funder/Portfolio";
 import { InvoiceDetail } from "./screens/InvoiceDetail";
 import { Activity } from "./screens/Activity";
+import { Verify } from "./screens/Verify";
 
 export function App() {
   return (
@@ -23,6 +24,7 @@ export function App() {
         <Route path="/funder/portfolio" element={<Portfolio />} />
         <Route path="/invoice/:id" element={<InvoiceDetail />} />
         <Route path="/activity" element={<Activity />} />
+        <Route path="/verify" element={<Verify />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

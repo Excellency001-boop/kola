@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useInvoices } from "../data/queries";
 import { localSigner, useSession, type PasskeyStep, type Role } from "../wallet/session";
 import { passkeysSupported } from "../passkey/browser";
@@ -9,6 +9,7 @@ import { toKolaError } from "../contract/errors";
 import { formatAmount } from "../lib/money";
 import { shortAddress } from "../lib/address";
 import { config, links } from "../config";
+import { Tape } from "../ui/Tape";
 
 type StepState = "todo" | "doing" | "done" | "failed";
 interface Step {
@@ -23,6 +24,13 @@ const STEPS = [
   "Send test KUSD to buyer and funder",
   "Kola registers your buyer (admin signature)",
   "Buyer accepts its registration (buyer signature)",
+];
+
+type Way = "passkey" | "sandbox" | "wallet";
+const WAYS: { id: Way; label: string; note: string }[] = [
+  { id: "passkey", label: "Passkey", note: "no seed phrase" },
+  { id: "sandbox", label: "Test accounts", note: "play all three roles" },
+  { id: "wallet", label: "Your wallet", note: "Freighter, xBull…" },
 ];
 
 const roleHome: Record<Role, string> = { supplier: "/supplier/new", buyer: "/buyer", funder: "/funder" };
@@ -43,7 +51,13 @@ function PasskeyEntry({ onOpened }: { onOpened(): void }) {
   const [error, setError] = useState<string | null>(null);
   const supported = passkeysSupported();
   // Someone already signed in with a passkey sees "Welcome back" instead.
-  if (session.kind === "passkey" && !address && !busy) return null;
+  if (session.kind === "passkey" && !address && !busy)
+    return (
+      <div className="entry">
+        <h2>You&rsquo;re signed in with a passkey</h2>
+        <p>Continue above, or sign out inside the app to open a different account on this device.</p>
+      </div>
+    );
 
   async function create() {
     setError(null);
@@ -85,7 +99,6 @@ function PasskeyEntry({ onOpened }: { onOpened(): void }) {
 
   return (
     <div className="entry">
-      <div className="eyebrow kola-eyebrow">No wallet · no seed phrase · no XLM</div>
       <h2>Open an account with a passkey</h2>
       <p>
         Your fingerprint, face or device PIN signs for an account on Stellar, and the contract checks that signature on every call. Kola&rsquo;s relay pays the network fee and can&rsquo;t sign for you.
@@ -165,6 +178,7 @@ export function Start() {
   const [steps, setSteps] = useState<Step[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [passkeyOpened, setPasskeyOpened] = useState(false);
+  const [way, setWay] = useState<Way>("passkey");
 
   const funded = (invoices ?? []).filter((i) => i.fundedAt !== null);
   const volume = funded.reduce((s, i) => s + i.faceValue, 0n);
@@ -234,85 +248,113 @@ export function Start() {
           <div><span className="num">{invoices ? formatAmount(volume, { decimals: 0 }) : "…"}</span><span className="muted">KUSD funded</span></div>
           <div><span className="num">{invoices ? repaid : "…"}</span><span className="muted">repaid</span></div>
         </div>
-        <p className="note" style={{ marginTop: 16 }}>
+        <Tape rows={5} />
+        <p className="note" style={{ marginTop: 14 }}>
           Contract <a className="link mono" href={links.account(config.kolaId)} target="_blank" rel="noreferrer">{shortAddress(config.kolaId, 6, 6)}</a> · immutable · source and tests in the repo
         </p>
       </section>
 
       <section className="start-r">
         {session.kind !== "none" && !steps && !passkeyOpened && (
-          <div className="entry">
-            <h2>Welcome back</h2>
-            <p>
+          <div className="resume">
+            <div>
+              <span className="eyebrow">Welcome back</span>
+              <p>
               {session.kind === "sandbox"
                 ? `Test accounts for ${session.names.supplier}, ${session.names.buyer} and ${session.names.funder}.`
                 : session.kind === "passkey"
                   ? `Passkey account ${session.name ? `for ${session.name}, ` : ""}${shortAddress(session.address)}.`
                   : `Wallet ${shortAddress(session.address)}.`}
-            </p>
-            <button className="btn ink" onClick={() => navigate("/supplier")}>Continue</button>
+              </p>
+            </div>
+            <button className="btn ink" onClick={() => navigate("/supplier")}>Continue →</button>
           </div>
         )}
 
-        <PasskeyEntry onOpened={() => setPasskeyOpened(true)} />
+        <div className="way">
+          <div className="way-tabs" role="tablist" aria-label="How to open Kola">
+            {WAYS.map((w) => (
+              <button key={w.id} role="tab" aria-selected={way === w.id} onClick={() => setWay(w.id)}>
+                <span>{w.label}</span>
+                <small>{w.note}</small>
+              </button>
+            ))}
+          </div>
+          <div className="way-body" role="tabpanel" key={way}>
+            {way === "passkey" && <PasskeyEntry onOpened={() => setPasskeyOpened(true)} />}
 
-        <div className="entry">
-          <h2>Try the whole flow yourself</h2>
-          <p>
-            We create a supplier, a buyer and a funder in this browser, fund them on testnet, and onboard the buyer. Then you play all three parts. About a minute; every step is a real transaction.
-          </p>
-          {!steps && (
-            <>
-              <div className="party-names">
-                {(["supplier", "buyer", "funder"] as Role[]).map((r) => (
-                  <div key={r} className="field">
-                    <span className="eyebrow">{r}</span>
-                    <input className="input" value={names[r]} onChange={(e) => setNames({ ...names, [r]: e.target.value })} />
-                  </div>
-                ))}
+            {way === "sandbox" && (
+              <div className="entry">
+                <h2>Play all three parts yourself</h2>
+                <p>
+                  We create a supplier, a buyer and a funder in this browser, fund them on testnet, and onboard the buyer. About a minute; every step is a real transaction.
+                </p>
+                {!steps && (
+                  <>
+                    <div className="party-names">
+                      {(["supplier", "buyer", "funder"] as Role[]).map((r) => (
+                        <div key={r} className="field">
+                          <span className="eyebrow">{r}</span>
+                          <input className="input" value={names[r]} onChange={(e) => setNames({ ...names, [r]: e.target.value })} />
+                        </div>
+                      ))}
+                    </div>
+                    <button className="btn kola" onClick={() => void runSandbox()}>Create test accounts</button>
+                  </>
+                )}
+                {steps && (
+                  <ul className="steps">
+                    {steps.map((s) => (
+                      <li key={s.label} className={s.state}>
+                        <i />
+                        <span>{s.label}</span>
+                        <span className="mono">{s.note}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {error && <p className="bad" style={{ marginTop: 10 }}>{error} <button className="btn sm" onClick={() => void runSandbox()}>Try again</button></p>}
+                {done && (
+                  <button className="btn ink" style={{ marginTop: 14 }} onClick={() => { setRole("supplier"); navigate("/supplier/new"); }}>
+                    Start as {names.supplier} →
+                  </button>
+                )}
               </div>
-              <button className="btn kola" onClick={() => void runSandbox()}>Create test accounts</button>
-            </>
-          )}
-          {steps && (
-            <ul className="steps">
-              {steps.map((s) => (
-                <li key={s.label} className={s.state}>
-                  <i />
-                  <span>{s.label}</span>
-                  <span className="mono">{s.note}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {error && <p className="bad" style={{ marginTop: 10 }}>{error} <button className="btn sm" onClick={() => void runSandbox()}>Try again</button></p>}
-          {done && (
-            <button className="btn ink" style={{ marginTop: 14 }} onClick={() => { setRole("supplier"); navigate("/supplier/new"); }}>
-              Start as {names.supplier} →
-            </button>
-          )}
+            )}
+
+            {way === "wallet" && (
+              <div className="entry">
+                <h2>Use your own Stellar wallet</h2>
+                <p>Freighter, xBull, Lobstr, Albedo, Hana and others, on testnet. One address plays whichever role you pick.</p>
+                <div className="row-actions">
+                  <button
+                    className="btn ink"
+                    onClick={async () => {
+                      try {
+                        await connectWallet();
+                        navigate("/funder");
+                      } catch (err) {
+                        setError(toKolaError(err).message);
+                      }
+                    }}
+                  >
+                    Connect wallet
+                  </button>
+                  <button className="btn ghost" onClick={() => navigate("/activity")}>
+                    Just look around
+                  </button>
+                </div>
+                {error && <p className="bad" style={{ marginTop: 10 }}>{error}</p>}
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="entry">
-          <h2>Use your own wallet</h2>
-          <p>Freighter, xBull, Lobstr, Albedo, Hana and others, on testnet. One address plays whichever role you pick.</p>
-          <button
-            className="btn"
-            onClick={async () => {
-              try {
-                await connectWallet();
-                navigate("/funder");
-              } catch (err) {
-                setError(toKolaError(err).message);
-              }
-            }}
-          >
-            Connect wallet
-          </button>
-          <button className="btn ghost" style={{ marginLeft: 6 }} onClick={() => navigate("/activity")}>
-            Just look around
-          </button>
-        </div>
+        <Link to="/verify" className="lender">
+          <span className="eyebrow">For banks and lenders</span>
+          <span className="lender-t">Check that an invoice hasn&rsquo;t been financed already</span>
+          <span className="lender-a">Drop the file. The contract answers. No account needed →</span>
+        </Link>
       </section>
     </div>
   );

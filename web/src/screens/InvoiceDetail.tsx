@@ -146,7 +146,10 @@ function Detail({ invoice: inv }: { invoice: Invoice }) {
           </table>
 
           <div className="doc-hash">
-            <div className="doc-k">Invoice document · SHA-256</div>
+            <div className="doc-k doc-hash-h">
+              <span>Invoice document · SHA-256</span>
+              <Link to={`/verify?h=${inv.docHash}`}>Is it locked? Check →</Link>
+            </div>
             {inv.docHash}
           </div>
           <VerifyDocument expected={inv.docHash} />

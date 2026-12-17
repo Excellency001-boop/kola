@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { useEffect, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { config, links } from "../config";
 import { useAccount, useBuyerProfile, useInvoices, useLedger } from "../data/queries";
 import { useSession, roles, type Role } from "../wallet/session";
@@ -8,6 +8,9 @@ import { formatAmount } from "../lib/money";
 import { useNow } from "../lib/useNow";
 import { shortAddress } from "../lib/address";
 import { Copy, useName } from "../ui/bits";
+import { Palette, paletteKey, usePaletteHotkey } from "../ui/Palette";
+
+const OpenPalette = createContext<() => void>(() => {});
 
 const home: Record<Role, string> = { supplier: "/supplier", buyer: "/buyer", funder: "/funder" };
 const roleLabel: Record<Role, string> = { supplier: "Supplier", buyer: "Buyer", funder: "Funder" };
@@ -38,6 +41,7 @@ function Nav() {
       {role === "buyer" && [item("/buyer", "To confirm", toConfirm, true), item("/buyer/payables", "Payables", owed)]}
       {role === "funder" && [item("/funder", "Confirmed invoices", market), item("/funder/portfolio", "Portfolio", held)]}
       {item("/activity", "Activity")}
+      {item("/verify", "Verify a document")}
     </ul>
   );
 }
@@ -136,8 +140,12 @@ function useRoleFromPath() {
 export function Shell() {
   const { signOut } = useSession();
   const navigate = useNavigate();
+  const [palette, setPalette] = useState(false);
+  const openPalette = useCallback(() => setPalette(true), []);
+  usePaletteHotkey(openPalette);
   useRoleFromPath();
   return (
+    <OpenPalette.Provider value={openPalette}>
     <div className="app">
       <aside className="rail">
         <NavLink to="/" className="brand">
@@ -171,7 +179,18 @@ export function Shell() {
       <div className="main">
         <Outlet />
       </div>
+      {palette && <Palette onClose={() => setPalette(false)} />}
     </div>
+    </OpenPalette.Provider>
+  );
+}
+
+function SearchButton() {
+  const open = useContext(OpenPalette);
+  return (
+    <button className="search-btn" onClick={open} title="Search invoices, companies and commands">
+      Search <kbd>{paletteKey}</kbd>
+    </button>
   );
 }
 
@@ -193,6 +212,7 @@ export function Page({ crumbs, actions, children }: { crumbs: ReactNode; actions
         <div className="crumbs">{crumbs}</div>
         <div className="spacer" />
         {actions}
+        <SearchButton />
         <LedgerPulse />
       </div>
       <div className="content">{children}</div>

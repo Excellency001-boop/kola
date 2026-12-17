@@ -8,7 +8,7 @@ A supplier registers an invoice against a verified buyer. The buyer confirms the
 
 > **Status: in development for Stellar Hacks: Full Orbit (Dec 14–29, 2026).**
 > The contract is deployed on testnet and verified end to end.
-> **Live app: [kola-brown.vercel.app](https://kola-brown.vercel.app)** (testnet; click "Create test accounts" to play every role).
+> **Live app: [kola-brown.vercel.app](https://kola-brown.vercel.app)** (testnet; open an account with a passkey, or pick *Test accounts* to play every role).
 > Nothing below is claimed unless you can check it.
 
 ## Verify in 5 minutes
@@ -38,7 +38,7 @@ shasum -a 256 deployed.wasm target/wasm32v1-none/release/kola.wasm   # same hash
 cd web && npm ci && npm run dev     # http://localhost:5173
 ```
 
-It reads everything straight from the contract over Stellar RPC: invoices from contract storage, history from contract events. There is no backend database. It opens on a seeded book of real invoices ([deployments/testnet-seed.md](deployments/testnet-seed.md)). Open any invoice and drop the matching file from [demo/invoices/](demo/invoices/) into "Check a copy": its SHA-256 matches the on-chain hash.
+It reads everything straight from the contract over Stellar RPC: invoices from contract storage, history from contract events. There is no backend database. It opens on a seeded book of real invoices ([deployments/testnet-seed.md](deployments/testnet-seed.md)). Open any invoice and drop the matching file from [demo/invoices/](demo/invoices/) into "Check a copy": its SHA-256 matches the on-chain hash. Inside the app, ⌘K (Ctrl K) jumps to any invoice by number, company, amount or document hash.
 
 With any Stellar wallet (Freighter, xBull, Lobstr…) on testnet you can fund confirmed invoices and issue your own. **Try the whole flow yourself** creates a supplier, buyer and funder in your browser and runs all three parts with real transactions. That needs the sandbox desk (below), which holds the admin and test-dollar keys server-side. A local `npm run dev` with no keys uses the public desk, so it works from a fresh clone.
 
@@ -71,6 +71,26 @@ This creates fresh testnet accounts, a fresh test dollar and a fresh Kola contra
 - That the company details the admin registered are true. That check (KYB against a company registry such as Nigeria's CAC) happens off-chain, as in any factoring programme. The contract records who vouched, when, and that the company accepted.
 - That goods were delivered. The buyer's confirmation stands in for that: once it confirms, it owes the face value, and it cannot withdraw the confirmation.
 - Legal enforceability. Kola records an on-chain acknowledgement of debt; turning that into a claim a court accepts is work for a real launch.
+
+## Check any invoice for double financing
+
+The oldest fraud in factoring is getting one invoice financed twice. Kola's contract refuses a second invoice with the same document hash (error 14, `DuplicateDocument`), and that lock is public. So anyone, a bank, a lender or an auditor, can check a document on **[/verify](https://kola-brown.vercel.app/verify)** with no account:
+
+1. The browser hashes the file with SHA-256. The file never leaves the device.
+2. The page calls the contract's `invoice_for_doc` over Stellar RPC as a simulated read (no transaction, no fee) and shows the answer. It says either *not on Kola*, or which invoice holds the lock and its status (pledged, financed, or settled), or that an earlier invoice was rejected or withdrawn and released the lock.
+3. Each result has a shareable link, and shows the ledger it was read at and the CLI command that returns the same answer.
+
+Try it with the [repaid sample invoice](https://kola-brown.vercel.app/verify?h=a8b52794f01b66c0fae36456ead71b773832a8274771db5a429d05df2eacefd4) ([demo/invoices/INV-2026-0119.txt](demo/invoices/INV-2026-0119.txt)), or from a terminal:
+
+```bash
+stellar contract invoke --network testnet --send no \
+  --id CDC3372SOEBIGCDTQVZIW3LYAA4UV4GZVH3UWOZGWV5P4TW5LWP7XYS7 \
+  --source-account GDIUTGECIL7DZJW6VUBNYEJTTIHTKWMBR7FPBJG2ZWQSVAKZFUVIPQJT \
+  -- invoice_for_doc --doc_hash a8b52794f01b66c0fae36456ead71b773832a8274771db5a429d05df2eacefd4
+# 2   (invoice KL-0002 holds the lock)
+```
+
+`--send no` only simulates, so any public address works as the source.
 
 ## Passkey accounts: no wallet, no seed phrase, no XLM
 
@@ -217,8 +237,9 @@ web/src/
   contract/   the only code that talks to the chain: reads, writes, events, errors
   data/       queries over contract state (polling, no backend)
   wallet/     wallet kit and in-browser test accounts
-  screens/    supplier, buyer, funder, invoice document, activity
-  ui/ styles/ components and the design system (IBM Plex, no UI framework)
+  screens/    supplier, buyer, funder, invoice document, activity, document check
+  ui/ styles/ components and the design system (IBM Plex, no UI framework),
+              the live event tape and the ⌘K command menu
 web/server/sandbox.ts  testnet-only onboarding desk (see above)
 web/server/relay.ts    fee-paying relay for passkey accounts
 web/src/passkey/       passkey ↔ Soroban authorisation, shared by browser, relay and script
