@@ -4,7 +4,7 @@
  * Three ways in:
  *  - a passkey: a contract account on Stellar that only the passkey on this
  *    device (or synced to it) can sign for. No wallet, no XLM;
- *  - a wallet extension (Freighter, xBull, Lobstr… via Stellar Wallets Kit).
+ *  - a wallet extension (Varial, formerly Freighter; xBull; Lobstr… via Stellar Wallets Kit).
  *    Like a passkey, one address plays whichever role the user picks;
  *  - sandbox: three testnet accounts created and kept in this browser, one per
  *    role, so a single person can run the whole flow. Test keys only.

@@ -47,7 +47,7 @@ cd web && npm ci && npm run dev     # http://localhost:5173
 
 It reads everything straight from the contract over Stellar RPC: invoices from contract storage, history from contract events. There is no backend database. It opens on a seeded book of real invoices ([deployments/testnet-seed.md](deployments/testnet-seed.md)). Open any invoice and drop the matching file from [demo/invoices/](demo/invoices/) into "Check a copy": its SHA-256 matches the on-chain hash. Inside the app, ⌘K (Ctrl K) jumps to any invoice by number, company, amount or document hash.
 
-With any Stellar wallet (Freighter, xBull, Lobstr…) on testnet you can fund confirmed invoices and issue your own. **Try the whole flow yourself** creates a supplier, buyer and funder in your browser and runs all three parts with real transactions. That needs the sandbox desk (below), which holds the admin and test-dollar keys server-side. A local `npm run dev` with no keys uses the public desk, so it works from a fresh clone.
+With any Stellar wallet (Varial, formerly Freighter; xBull; Lobstr…) on testnet you can fund confirmed invoices and issue your own. **Try the whole flow yourself** creates a supplier, buyer and funder in your browser and runs all three parts with real transactions. That needs the sandbox desk (below), which holds the admin and test-dollar keys server-side. A local `npm run dev` with no keys uses the public desk, so it works from a fresh clone.
 
 **3. A recorded run of every path** ([deployments/demo-run.md](deployments/demo-run.md))
 
@@ -175,7 +175,7 @@ flowchart TB
     UI["Supplier · Buyer · Funder screens"]
     Hash["SHA-256 of the invoice file<br/>(computed locally, never uploaded)"]
   end
-  Wallet["Wallet<br/>Freighter, xBull, Lobstr…<br/>or in-browser test keys"]
+  Wallet["Wallet<br/>Varial, xBull, Lobstr…<br/>or in-browser test keys"]
   RPC["Stellar RPC"]
   Horizon["Horizon<br/>balances, trustlines"]
   subgraph Chain["Stellar testnet"]
@@ -215,9 +215,38 @@ sequenceDiagram
   Note over K: buyer record: +1 repaid on time
 ```
 
-## Run it yourself
+## Unfinished or mocked
 
-Requires [Rust](https://rustup.rs) (the pinned version installs automatically) and [stellar-cli 30+](https://developers.stellar.org/docs/tools/cli).
+Kola runs on testnet and every step above is real, but it is not a business yet. What is stood in or missing:
+
+- **The money is a test dollar.** KUSD is a Stellar asset issued for Kola on testnet, not USDC, and has no value. The token is a constructor argument, so a mainnet deployment would name USDC instead.
+- **The companies are fictional.** Mainland Foods Ltd and Adeyemi Packaging are demo companies, and the seeded invoices in [demo/invoices/](demo/invoices/) are made up. No real business has used Kola yet.
+- **Buyer checks are manual.** The contract records that the admin vouched for a buyer and that the buyer accepted, but the company-registry check (KYB) behind that is not built. On testnet the sandbox desk registers test buyers on request, marked "(sandbox)".
+- **No cash in or out.** There is no bank on-ramp or off-ramp; a supplier would need one to turn stablecoins into naira or cedis.
+- **No legal wrapper.** The buyer's on-chain confirmation is not yet a claim a court would enforce.
+- **Late and defaulted invoices** appear on the public contract only if someone lets one run past its due date. The recorded run in [deployments/demo-run.md](deployments/demo-run.md) shows both, on a demo contract with a 20-second grace period.
+- **Not audited.** The contract has 45 tests and a written threat model ([SECURITY.md](SECURITY.md)), but no external audit.
+
+## How to run
+
+**One command** starts the app against the live testnet contract. It needs Node 20+ and nothing else: no keys, no wallet, no environment variables.
+
+```bash
+make run           # installs once, then serves http://localhost:5173
+```
+
+Open it and pick *Test accounts* to play all three roles, or open an account with a passkey. Without keys of its own, a local run sends the two server actions (test-buyer registration and test dollars, plus passkey fee-paying) to the public deployment, so a fresh clone works end to end.
+
+Environment variables are all optional ([`web/.env.example`](web/.env.example)):
+
+| Variable | What it changes |
+|---|---|
+| `VITE_KOLA_CONTRACT_ID` | Point the app at another Kola contract, for example one from `make demo` |
+| `VITE_RPC_URL` | Use another Stellar RPC endpoint |
+| `KOLA_ADMIN_SECRET`, `KOLA_ISSUER_SECRET`, `KOLA_RELAYER_SECRET` | Run the sandbox desk and passkey relay locally with your own testnet keys instead of the public deployment's |
+| `KOLA_SANDBOX_UPSTREAM` | Forward desk and relay requests to a different deployment |
+
+The contracts need [Rust](https://rustup.rs) (the pinned version installs automatically) and [stellar-cli 30+](https://developers.stellar.org/docs/tools/cli).
 
 ```bash
 make test    # 45 unit tests: Kola and the passkey account
@@ -231,7 +260,7 @@ The web app needs Node 20+:
 ```bash
 cd web
 npm ci
-npm run dev        # app on http://localhost:5173
+npm run dev        # app on http://localhost:5173 (same as make run)
 npm test           # pricing and amount maths, checked against the contract's numbers
 npm run lint       # eslint, typescript strict
 npm run build      # production bundle
@@ -262,6 +291,7 @@ demo/invoices/         sample invoices (fictional companies); their hashes are o
 deployments/           deployed contract IDs, the seed and a recorded demo run
 docs/market.md         the market case, with sources
 docs/testnet-reset.md  how to bring the deployment back after a testnet reset
+AGENTS.md              build, test and layout notes for coding agents
 web/src/
   contract/   the only code that talks to the chain: reads, writes, events, errors
   data/       queries over contract state (polling, no backend)

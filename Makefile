@@ -21,6 +21,10 @@ demo: build
 
 # ----- web app ---------------------------------------------------------------
 
+# The one command for judges: installs the web app once, then serves it on the live testnet contract.
+run:
+	cd web && ( [ -d node_modules ] || npm ci ) && npm run dev
+
 web-install:
 	cd web && npm ci
 

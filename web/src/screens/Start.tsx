@@ -30,7 +30,7 @@ type Way = "passkey" | "sandbox" | "wallet";
 const WAYS: { id: Way; label: string; note: string }[] = [
   { id: "passkey", label: "Passkey", note: "no seed phrase" },
   { id: "sandbox", label: "Test accounts", note: "play all three roles" },
-  { id: "wallet", label: "Your wallet", note: "Freighter, xBull…" },
+  { id: "wallet", label: "Your wallet", note: "Varial, xBull…" },
 ];
 
 const roleHome: Record<Role, string> = { supplier: "/supplier/new", buyer: "/buyer", funder: "/funder" };
@@ -325,7 +325,7 @@ export function Start() {
             {way === "wallet" && (
               <div className="entry">
                 <h2>Use your own Stellar wallet</h2>
-                <p>Freighter, xBull, Lobstr, Albedo, Hana and others, on testnet. One address plays whichever role you pick.</p>
+                <p>Varial (formerly Freighter), xBull, Lobstr, Albedo, Hana and others, on testnet. One address plays whichever role you pick.</p>
                 <div className="row-actions">
                   <button
                     className="btn ink"
