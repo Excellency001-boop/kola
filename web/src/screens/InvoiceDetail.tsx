@@ -18,8 +18,15 @@ import { config, links } from "../config";
 import { shortAddress } from "../lib/address";
 
 export function InvoiceDetail() {
-  const id = Number(useParams().id);
+  const raw = useParams().id ?? "";
+  const id = /^\d{1,9}$/.test(raw) ? Number(raw) : NaN;
   const { data: invoice, isLoading, isFetching, refetch, errorUpdateCount, dataUpdatedAt } = useInvoice(id);
+  if (!(id >= 1))
+    return (
+      <Page crumbs={<b>Invoices</b>}>
+        <Empty title="Not an invoice number">Kola invoice numbers are whole numbers, like 20 for KL-0020.</Empty>
+      </Page>
+    );
   if (dataUpdatedAt === 0 && errorUpdateCount > 0)
     return (
       <Page crumbs={<b>{invoiceRef(id)}</b>}>

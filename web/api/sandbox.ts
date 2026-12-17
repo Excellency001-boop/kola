@@ -1,7 +1,7 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { Request, Response } from "./_http.js";
 import { handleSandbox } from "../server/sandbox.js";
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: Request, res: Response) {
   if (req.method !== "POST") {
     res.status(405).json({ ok: false, message: "POST only." });
     return;

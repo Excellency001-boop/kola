@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StrKey } from "@stellar/stellar-sdk";
 import { useNavigate, useParams, Link } from "react-router";
 import { Page } from "./Shell";
 import { useBuyerRegistry, type BuyerEntry } from "../data/buyers";
@@ -136,13 +137,23 @@ function RegistryStatus({ status }: { status: "Pending" | "Verified" | "Suspende
 /* ------------------------------------------------------------------ */
 
 export function BuyerFile() {
-  const address = useParams().address ?? "";
+  const param = useParams().address ?? "";
+  const valid = StrKey.isValidEd25519PublicKey(param) || StrKey.isValidContract(param);
+  const address = valid ? param : "";
   const { data: profile, isLoading } = useBuyerProfile(address);
   const { data: record } = useBuyerRecord(address);
   const { data: invoices } = useInvoices();
   const { data: events } = useEvents();
   const now = useNow();
 
+  if (!valid)
+    return (
+      <Page crumbs={<><Link to="/buyers">Buyer records</Link> / <b>Unknown</b></>}>
+        <Empty title="That isn’t a Stellar address" action={<Link className="btn" to="/buyers">All buyer records</Link>}>
+          Buyer records live at an account address, which starts with G or C and is 56 characters long.
+        </Empty>
+      </Page>
+    );
   if (isLoading) return <Page crumbs={<b>Buyer record</b>}><span className="skel" style={{ width: 260 }} /></Page>;
   if (!profile)
     return (

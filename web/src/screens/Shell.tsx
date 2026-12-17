@@ -54,7 +54,14 @@ function AccountBox() {
   const { data: profile } = useBuyerProfile(role === "buyer" ? address : null);
   const name = useName(address, role === "buyer" ? profile?.name : null);
   const setup = useAccountSetup(actor);
-  if (!address) return null;
+  if (!address)
+    return (
+      <div className="acct acct-none">
+        <div className="eyebrow">Looking around</div>
+        <p>Everything here is read live from the contract. To issue, confirm or fund, open an account: a passkey takes a minute.</p>
+        <NavLink to="/" className="btn kola sm">Open an account</NavLink>
+      </div>
+    );
   const needsSetup = account && !account.contract && (!account.exists || account.kusd === null);
   // A passkey account only needs KUSD, and only to fund or repay.
   const needsKusd = account?.contract && role !== "supplier" && (account.kusd ?? 0n) === 0n;
@@ -139,7 +146,7 @@ function useRoleFromPath() {
 }
 
 export function Shell() {
-  const { signOut } = useSession();
+  const { session, signOut } = useSession();
   const navigate = useNavigate();
   const [palette, setPalette] = useState(false);
   const openPalette = useCallback(() => setPalette(true), []);
@@ -166,15 +173,19 @@ export function Shell() {
           WASM <b title={config.wasmSha256}>{config.wasmSha256.slice(0, 6)}…{config.wasmSha256.slice(-4)}</b>
           <br />
           Immutable · no upgrade path
-          <br />
-          <button
-            onClick={() => {
-              signOut();
-              navigate("/");
-            }}
-          >
-            Sign out
-          </button>
+          {session.kind !== "none" && (
+            <>
+              <br />
+              <button
+                onClick={() => {
+                  signOut();
+                  navigate("/");
+                }}
+              >
+                Sign out
+              </button>
+            </>
+          )}
         </div>
       </aside>
       <div className="main">

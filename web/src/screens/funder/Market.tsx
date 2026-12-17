@@ -174,6 +174,11 @@ function FundPanel({ inv, buyer, meIsSupplier }: { inv: Invoice; buyer?: { profi
         >
           {meIsSupplier ? "You issued this invoice" : short ? `Needs ${formatAmount(q.price)} KUSD` : busy ? "Funding…" : `Fund for ${formatAmount(q.price)} KUSD`}
         </button>
+        {!actor && (
+          <p className="note" style={{ textAlign: "center" }}>
+            <Link className="link" to="/">Open an account</Link> to fund. A passkey takes a minute and needs no wallet.
+          </p>
+        )}
         <p className="note" style={{ marginTop: 8, textAlign: "center" }}>
           One signature. Funds go straight to the supplier. <Link className="link" to={`/invoice/${inv.id}`}>Open the note</Link>
         </p>

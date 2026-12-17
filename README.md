@@ -8,8 +8,15 @@ A supplier registers an invoice against a verified buyer. The buyer confirms the
 
 > **Status: in development for Stellar Hacks: Full Orbit (Dec 14–29, 2026).**
 > The contract is deployed on testnet and verified end to end.
-> **Live app: [kola-brown.vercel.app](https://kola-brown.vercel.app)** (testnet; open an account with a passkey, or pick *Test accounts* to play every role).
+> **Live app: [kola-brown.vercel.app](https://kola-brown.vercel.app)** (testnet).
 > Nothing below is claimed unless you can check it.
+
+**Three minutes in the live app**
+
+1. **Open an account with a passkey.** Type a company name and confirm with your fingerprint or face. You get a Stellar account with no wallet, no seed phrase and no XLM ([how](#passkey-accounts-no-wallet-no-seed-phrase-no-xlm)).
+2. **Play every role.** The *Test accounts* tab creates a supplier, a buyer and a funder in your browser. Issue an invoice, confirm it as the buyer, fund it, repay it. Every step is a testnet transaction with an explorer link.
+3. **Check an invoice for double financing.** On [/verify](https://kola-brown.vercel.app/verify), try a sample: the contract says it was already financed ([how](#check-any-invoice-for-double-financing)).
+4. **Read a buyer's credit record.** [Mainland Foods](https://kola-brown.vercel.app/buyers/GAF3BINMNKTFZFXFQLPPN2XL7WCKXIMIPYA5OQOGMCZG7FREIQOVUR4Y) shows its payment record, which only the contract writes ([how](#buyer-records-trade-credit-anyone-can-check)).
 
 ## Verify in 5 minutes
 
@@ -254,6 +261,7 @@ scripts/seed-testnet.sh  the seeded book on the public contract
 demo/invoices/         sample invoices (fictional companies); their hashes are on-chain
 deployments/           deployed contract IDs, the seed and a recorded demo run
 docs/market.md         the market case, with sources
+docs/testnet-reset.md  how to bring the deployment back after a testnet reset
 web/src/
   contract/   the only code that talks to the chain: reads, writes, events, errors
   data/       queries over contract state (polling, no backend)

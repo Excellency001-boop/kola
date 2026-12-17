@@ -84,6 +84,12 @@ What a passkey account gives up: there is no recovery key. A lost passkey is a l
 
 Invoices, profiles, records and document locks are persistent entries kept alive for 120 days and topped up whenever they are touched ([storage.rs](contracts/kola/src/storage.rs)). An entry that goes untouched longer is archived, not deleted, and restored on its next use.
 
+## Dependencies
+
+`npm audit` in `web/` reports advisories, all of them inside `@creit.tech/stellar-wallets-kit`. That package bundles SDKs for other chains' wallets (NEAR, Solana, WalletConnect) with pinned versions. Kola loads it only when someone clicks *Connect wallet*. It is not on the passkey path, and it is not in the code that builds, signs or relays Kola transactions. `npm audit fix --force` would downgrade the kit to a major version Kola doesn't support, so it isn't applied. The server functions have no dependencies with advisories.
+
+If a wallet kit release fixes the pinned versions, upgrade it. A replacement for the kit that only talks to Stellar wallets would also remove these advisories.
+
 ## Reporting
 
 Open an issue, or for anything sensitive, a private security advisory on this repository.
