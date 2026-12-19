@@ -49,11 +49,10 @@ export function Palette({ onClose }: { onClose(): void }) {
   const [active, setActive] = useState(0);
   const list = useRef<HTMLUListElement>(null);
 
-  const go = (to: string) => () => navigate(to);
-  const nameOf = (address: string | null) =>
-    address ? (buyers?.get(address)?.profile?.name ?? directory.name(address) ?? shortAddress(address)) : "";
-
   const items = useMemo<Item[]>(() => {
+    const go = (to: string) => () => navigate(to);
+    const nameOf = (address: string | null) =>
+      address ? (buyers?.get(address)?.profile?.name ?? directory.name(address) ?? shortAddress(address)) : "";
     const q = query.trim().toLowerCase();
     const words = q.split(/\s+/).filter(Boolean);
     const out: Item[] = [];
@@ -134,9 +133,7 @@ export function Palette({ onClose }: { onClose(): void }) {
     // With no query, show the newest invoices after the commands.
     const recent = words.length ? [] : (invoices ?? []).slice(0, 4).map(invoiceItem);
     return [...out, ...buyerItems, ...found, ...fixed, ...recent];
-    // nameOf and go are stable enough for a list rebuilt per keystroke.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, invoices, buyers]);
+  }, [query, invoices, buyers, navigate, setRole]);
 
   useEffect(() => {
     list.current?.querySelector(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });

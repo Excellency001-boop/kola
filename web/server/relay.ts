@@ -81,8 +81,8 @@ async function accountExists(rpcServer: rpc.Server, address: string): Promise<bo
   return entries.length > 0;
 }
 
-/** Checks a submitted call is one the relay will pay for. */
-function vet(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], relayer: string) {
+/** Checks a submitted call is one the relay will pay for. Throws an HttpError if not. */
+export function vet(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], relayer: string) {
   if (func.switch() !== xdr.HostFunctionType.hostFunctionTypeInvokeContract())
     throw new HttpError(400, "Only contract calls are relayed.");
   const target = Address.fromScAddress(func.invokeContract().contractAddress()).toString();

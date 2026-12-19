@@ -261,7 +261,7 @@ The web app needs Node 20+:
 cd web
 npm ci
 npm run dev        # app on http://localhost:5173 (same as make run)
-npm test           # pricing and amount maths, checked against the contract's numbers
+npm test           # pricing maths against the contract's numbers, passkey signing, credit records, and what the relay refuses
 npm run lint       # eslint, typescript strict
 npm run build      # production bundle
 ```
