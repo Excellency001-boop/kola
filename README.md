@@ -234,7 +234,7 @@ Kola runs on testnet and every step above is real, but it is not a business yet.
 - **No cash in or out.** There is no bank on-ramp or off-ramp; a supplier would need one to turn stablecoins into naira or cedis.
 - **No legal wrapper.** The buyer's on-chain confirmation is not yet a claim a court would enforce.
 - **Late payment on the public contract is staged.** Harbour Cement's late repayments are real transactions, but its invoices had 25-minute terms so they could fall due during the hackathon. Its unpaid invoice shows as overdue until the 7-day grace period ends on 27 December, and only then can it be recorded as a default. The recorded run in [deployments/demo-run.md](deployments/demo-run.md) shows a default and a late repayment on a demo contract with a 20-second grace period.
-- **Not audited.** The contract has 45 tests and a written threat model ([SECURITY.md](SECURITY.md)), but no external audit.
+- **Not audited.** The contract has 46 tests, including randomised invariant checks, and a written threat model ([SECURITY.md](SECURITY.md)), but no external audit.
 
 ## How to run
 
@@ -258,7 +258,7 @@ Environment variables are all optional ([`web/.env.example`](web/.env.example)):
 The contracts need [Rust](https://rustup.rs) (the pinned version installs automatically) and [stellar-cli 30+](https://developers.stellar.org/docs/tools/cli).
 
 ```bash
-make test    # 45 unit tests: Kola and the passkey account
+make test    # 46 tests: Kola, its invariants under random use, and the passkey account
 make lint    # rustfmt + clippy, warnings are errors
 make build   # optimised contract WASM (needs stellar-cli: soroban-sdk 30 builds only through it)
 make demo    # full lifecycle on testnet, see above

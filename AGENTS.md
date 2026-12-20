@@ -6,7 +6,7 @@ Kola is buyer-confirmed invoice financing on Stellar: a Soroban contract in `con
 
 ```bash
 make run          # web app on http://localhost:5173 against the live testnet contract, no keys needed
-make test         # 45 contract tests (Rust)
+make test         # 46 contract tests (Rust), including randomised invariant checks
 make lint         # rustfmt + clippy, warnings are errors
 make build        # contract WASM; needs stellar-cli 30+
 make web-check    # web lint, typecheck, tests and production build

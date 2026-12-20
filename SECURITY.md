@@ -44,6 +44,17 @@ Every state change calls `require_auth` on the party above. `each_step_is_signed
 | Amount overflow | Checked multiplication; oversized invoices are refused at creation, not at funding | `create_rejects_bad_input` |
 | Paying off a default to erase it | The default stays on the record; the payment counts as late | `defaulted_invoice_can_still_be_repaid_and_counts_as_late` |
 
+## Invariants under random use
+
+[contracts/kola/src/test_invariants.rs](contracts/kola/src/test_invariants.rs) runs 40 random sequences of 80 calls. The calls are create, confirm, reject, cancel, fund, repay and mark defaulted, with time passing in between, from three suppliers, two verified buyers, one unregistered buyer and two funders. The test compares the contract against a model of the rules written separately from its code. After every step it checks that:
+
+- each call succeeded exactly when the model says it should;
+- the contract's token balance is zero;
+- the total held by all parties is unchanged: no money is created or destroyed;
+- every invoice's status and funder, every document lock and every buyer record match the model.
+
+The test also counts how often each path succeeded, and fails if any was reached fewer than 20 times, so it can't pass by refusing everything. Planting any of three bugs makes it fail within a few steps: a reject that keeps the document locked, a fee paid to the supplier instead of the treasury, or a default left off the buyer's record.
+
 ## Trust assumptions
 
 These are deliberate, and each would change before real money.

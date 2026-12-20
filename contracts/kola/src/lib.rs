@@ -32,6 +32,8 @@ mod types;
 
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod test_invariants;
 
 use soroban_sdk::{contract, contractimpl, panic_with_error, token, Address, BytesN, Env, String};
 
