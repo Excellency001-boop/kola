@@ -1,0 +1,13 @@
+TAX INVOICE                                        INV-2026-0206
+(Fictional company and figures. Sample document for the Kola demo.)
+
+From      Adeyemi Packaging Ltd, Plot 14 Industrial Ave, Ikeja, Lagos
+Bill to   Harbour Cement Ltd, Accounts Payable, Onne, Rivers
+Issued    20 Dec 2026
+Terms     Net 60
+
+  Item                                       Qty     Unit price      Amount
+  Woven polypropylene cement sacks, 50 kg   20,000        $0.40    $8,000.00
+
+                                              Total due      $8,000.00
+Pay to the order of the holder of this invoice on Kola.

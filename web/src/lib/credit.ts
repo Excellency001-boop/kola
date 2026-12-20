@@ -23,6 +23,8 @@ export interface CreditSummary {
   payments: Payment[];
   /** Funded invoices not yet due: what the buyer owes funders next. */
   upcoming: Invoice[];
+  /** Funded invoices past their due date and still unpaid, oldest first. Not yet a default on the record: that waits for the grace period. */
+  overdue: Invoice[];
   outstanding: bigint;
   nextDue: number | null;
   /** Share of settled payments made by the due date, 0–1; null with no history. */
@@ -42,6 +44,9 @@ function stateOf(days: number, paid: boolean): PaymentState {
 /** Whole days from the due date. Late rounds up (an hour late is 1 day late); early rounds toward the due date. */
 const wholeDays = (seconds: number) => (seconds > 0 ? Math.ceil(seconds / DAY - 1e-9) : seconds < 0 ? -Math.floor(-seconds / DAY) : 0);
 
+/** Whole days an invoice is past its due date, counted as the contract would: a partial day is a day. */
+export const daysOverdue = (dueDate: number, now: number) => Math.max(0, wholeDays(now - dueDate));
+
 export function creditSummary(invoices: Invoice[], buyer: string, now: number): CreditSummary {
   const mine = invoices.filter((i) => i.buyer === buyer);
   const payments: Payment[] = [];
@@ -56,7 +61,9 @@ export function creditSummary(invoices: Invoice[], buyer: string, now: number): 
   }
   payments.sort((a, b) => a.dueDate - b.dueDate || a.id - b.id);
 
-  const upcoming = mine.filter((i) => i.status === "Funded").sort((a, b) => a.dueDate - b.dueDate);
+  const funded = mine.filter((i) => i.status === "Funded").sort((a, b) => a.dueDate - b.dueDate);
+  const upcoming = funded.filter((i) => i.dueDate >= now);
+  const overdue = funded.filter((i) => i.dueDate < now);
   const owed = mine.filter((i) => i.status === "Funded" || i.status === "Defaulted");
   const paid = payments.filter((p) => p.paidAt != null);
   const settled = payments.length;
@@ -67,6 +74,7 @@ export function creditSummary(invoices: Invoice[], buyer: string, now: number): 
   return {
     payments,
     upcoming,
+    overdue,
     outstanding: owed.reduce((s, i) => s + i.faceValue, 0n),
     nextDue: upcoming[0]?.dueDate ?? null,
     onTimeShare: settled ? onTime / settled : null,

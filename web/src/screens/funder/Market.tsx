@@ -11,6 +11,7 @@ import { formatAmount, bpsToPercent } from "../../lib/money";
 import { date, DAY } from "../../lib/time";
 import { useNow } from "../../lib/useNow";
 import { invoiceRef } from "../../lib/refs";
+import { creditSummary, daysOverdue, type CreditSummary } from "../../lib/credit";
 
 type Sort = "yield" | "due" | "size";
 
@@ -36,6 +37,13 @@ export function Market() {
         sort === "yield" ? b.y - a.y : sort === "due" ? a.inv.dueDate - b.inv.dueDate : Number(b.inv.faceValue - a.inv.faceValue),
       );
   }, [invoices, feeBps, sort, now]);
+
+  // Each buyer's payment behaviour, from the same invoices: on-time share and anything past due now.
+  const credit = useMemo(() => {
+    const map = new Map<string, CreditSummary>();
+    for (const { inv } of rows) if (!map.has(inv.buyer)) map.set(inv.buyer, creditSummary(invoices ?? [], inv.buyer, now));
+    return map;
+  }, [rows, invoices, now]);
 
   // Keep the selection while it is still listed; otherwise show the top row.
   const current = rows.find((r) => r.inv.id === selected) ?? rows[0];
@@ -84,6 +92,9 @@ export function Market() {
                       <div className="cell-2 nowrap">
                         {b?.record && <RecordBars record={b.record} />}
                         {b?.record ? recordSummary(b.record) : "…"}
+                        {(credit.get(inv.buyer)?.overdue.length ?? 0) > 0 && (
+                          <span className="overdue-flag"> · {credit.get(inv.buyer)!.overdue.length} overdue</span>
+                        )}
                       </div>
                     </td>
                     <td>
@@ -110,13 +121,25 @@ export function Market() {
           </p>
         </div>
 
-        <div className="sticky">{current && <FundPanel key={current.inv.id} inv={current.inv} buyer={buyers?.get(current.inv.buyer)} meIsSupplier={current.inv.supplier === actor?.address} />}</div>
+        <div className="sticky">{current && <FundPanel key={current.inv.id} inv={current.inv} buyer={buyers?.get(current.inv.buyer)} credit={credit.get(current.inv.buyer)} now={now} meIsSupplier={current.inv.supplier === actor?.address} />}</div>
       </div>
     </Page>
   );
 }
 
-function FundPanel({ inv, buyer, meIsSupplier }: { inv: Invoice; buyer?: { profile: import("../../contract/kola").BuyerProfile | null; record: import("../../contract/kola").BuyerRecord }; meIsSupplier: boolean }) {
+function FundPanel({
+  inv,
+  buyer,
+  credit,
+  now,
+  meIsSupplier,
+}: {
+  inv: Invoice;
+  buyer?: { profile: import("../../contract/kola").BuyerProfile | null; record: import("../../contract/kola").BuyerRecord };
+  credit?: CreditSummary;
+  now: number;
+  meIsSupplier: boolean;
+}) {
   const { actor } = useSession();
   const tx = useTx();
   const { data: cfg } = useConfig();
@@ -158,6 +181,7 @@ function FundPanel({ inv, buyer, meIsSupplier }: { inv: Invoice; buyer?: { profi
               {buyer.profile.verifiedAt ? ` · accepted ${date(buyer.profile.verifiedAt)} from its own wallet` : ""}
             </div>
             <RecordGrid record={buyer.record} />
+            {credit && <CreditSignal credit={credit} now={now} />}
             <div className="note">{formatAmount(buyer.record.volumeRepaid, { decimals: 0 })} KUSD repaid through Kola. Written by the contract, not by Kola staff.</div>
           </div>
         </div>
@@ -186,3 +210,27 @@ function FundPanel({ inv, buyer, meIsSupplier }: { inv: Invoice; buyer?: { profi
     </>
   );
 }
+
+/** What a funder should know before pricing this buyer, in plain words, from its invoices on the contract. */
+function CreditSignal({ credit, now }: { credit: CreditSummary; now: number }) {
+  const paid = credit.payments.length;
+  const onTime = credit.payments.filter((p) => p.state === "early" || p.state === "on-due").length;
+  const oldest = credit.overdue[0];
+  return (
+    <ul className="signal">
+      <li>
+        {paid
+          ? `${onTime} of ${paid} repayments on time${credit.medianDays && credit.medianDays > 0 ? `; typically ${days(credit.medianDays)} late` : ""}.`
+          : "No repayments yet, so there is nothing on record to price from."}
+      </li>
+      {oldest && (
+        <li className="bad">
+          {credit.overdue.length === 1 ? "1 funded invoice is" : `${credit.overdue.length} funded invoices are`} past due and unpaid now (
+          {formatAmount(credit.overdue.reduce((s, i) => s + i.faceValue, 0n), { decimals: 0 })} KUSD, oldest {days(daysOverdue(oldest.dueDate, now))}). It becomes a default on the record if still unpaid after the grace period.
+        </li>
+      )}
+    </ul>
+  );
+}
+
+const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;

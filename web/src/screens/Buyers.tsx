@@ -4,7 +4,7 @@ import { useNavigate, useParams, Link } from "react-router";
 import { Page } from "./Shell";
 import { useBuyerRegistry, type BuyerEntry } from "../data/buyers";
 import { useBuyerProfile, useBuyerRecord, useEvents, useInvoices } from "../data/queries";
-import { creditSummary } from "../lib/credit";
+import { creditSummary, daysOverdue } from "../lib/credit";
 import { formatAmount } from "../lib/money";
 import { date } from "../lib/time";
 import { invoiceRef } from "../lib/refs";
@@ -202,7 +202,13 @@ export function BuyerFile() {
             <Figure
               k="Owed to funders now"
               v={<>{formatAmount(credit.outstanding, { decimals: 0 })} <small>KUSD</small></>}
-              n={credit.nextDue ? `next due ${date(credit.nextDue)}` : "nothing due"}
+              n={
+                credit.overdue.length
+                  ? `${credit.overdue.length} past due, unpaid`
+                  : credit.nextDue
+                    ? `next due ${date(credit.nextDue)}`
+                    : "nothing due"
+              }
             />
           </div>
 
@@ -221,11 +227,11 @@ export function BuyerFile() {
             </Empty>
           )}
 
-          {credit.upcoming.length > 0 && (
+          {credit.overdue.length + credit.upcoming.length > 0 && (
             <>
               <div className="section-h" style={{ marginTop: 28 }}>
-                <span>Funded, not yet due</span>
-                <span>{formatAmount(credit.upcoming.reduce((s, i) => s + i.faceValue, 0n))} KUSD</span>
+                <span>{credit.overdue.length ? "Funded and unpaid" : "Funded, not yet due"}</span>
+                <span>{formatAmount([...credit.overdue, ...credit.upcoming].reduce((s, i) => s + i.faceValue, 0n))} KUSD</span>
               </div>
               <table className="ptable">
                 <thead>
@@ -237,12 +243,20 @@ export function BuyerFile() {
                   </tr>
                 </thead>
                 <tbody>
+                  {credit.overdue.map((i) => (
+                    <tr key={i.id}>
+                      <td className="num"><Link className="link" to={`/invoice/${i.id}`}>{invoiceRef(i.id)}</Link></td>
+                      <td className="r num">{formatAmount(i.faceValue)}</td>
+                      <td className="num">{date(i.dueDate)}</td>
+                      <td className="r timing defaulted">{plural(daysOverdue(i.dueDate, now), "day")} overdue</td>
+                    </tr>
+                  ))}
                   {credit.upcoming.map((i) => (
                     <tr key={i.id}>
                       <td className="num"><Link className="link" to={`/invoice/${i.id}`}>{invoiceRef(i.id)}</Link></td>
                       <td className="r num">{formatAmount(i.faceValue)}</td>
                       <td className="num">{date(i.dueDate)}</td>
-                      <td className="r cell-2">{i.dueDate > now ? `in ${Math.ceil((i.dueDate - now) / 86_400)} days` : "due now"}</td>
+                      <td className="r cell-2">in {plural(Math.max(1, Math.ceil((i.dueDate - now) / 86_400)), "day")}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -302,3 +316,5 @@ export function BuyerFile() {
     </Page>
   );
 }
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;

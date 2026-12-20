@@ -1,0 +1,14 @@
+TAX INVOICE                                        INV-2026-0202
+(Fictional company and figures. Sample document for the Kola demo.)
+
+From      Adeyemi Packaging Ltd, Plot 14 Industrial Ave, Ikeja, Lagos
+Bill to   Harbour Cement Ltd, Accounts Payable, Onne, Rivers
+Issued    20 Dec 2026
+Terms     Due 25 minutes after issue. Real terms are 30 to 90 days; this one
+          is short so a late payment can happen during the hackathon.
+
+  Item                                       Qty     Unit price      Amount
+  Woven polypropylene cement sacks, 50 kg   15,000        $0.40    $6,000.00
+
+                                              Total due      $6,000.00
+Pay to the order of the holder of this invoice on Kola.

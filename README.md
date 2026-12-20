@@ -123,6 +123,10 @@ stellar contract invoke --network testnet --send no \
 # {"confirmed":5,"defaulted":0,"rejected":1,"repaid_late":0,"repaid_on_time":2,"volume_repaid":"155000000000"}
 ```
 
+**A buyer with a mixed record.** [Harbour Cement Ltd](https://kola-brown.vercel.app/buyers/GCSJWXKVS5TAZ3RCD532P6ADCNQE7MM7MHAA7MC3DBE5GPTVELXMZI3F), another fictional buyer, shows what a funder sees when a buyer pays late. It has two repayments on time, two late, and one funded invoice past due and unpaid. That last one becomes a default on the record if it is still unpaid when the contract's 7-day grace period ends, on 27 December. These are real transactions, but the terms are staged: the invoices were given 25-minute terms so late payment could happen within the hackathon. Each document says so, and every transaction is listed in [deployments/testnet-credit-seed.md](deployments/testnet-credit-seed.md), made by [scripts/seed-credit.sh](scripts/seed-credit.sh).
+
+The funder screen puts the two records side by side. An open Harbour invoice on normal 60-day terms asks 93% of face value, against 96.5 to 98% for Mainland Foods, so it shows a much higher yield. Next to it, the panel states the record in words, including any invoice that is past due right now, before it can become a default.
+
 Payment timing comes from each invoice's due date and the ledger time of its repayment, both in contract storage. The rules are tested in [web/src/lib/credit.test.ts](web/src/lib/credit.test.ts).
 
 ## Passkey accounts: no wallet, no seed phrase, no XLM
@@ -229,7 +233,7 @@ Kola runs on testnet and every step above is real, but it is not a business yet.
 - **Buyer checks are manual.** The contract records that the admin vouched for a buyer and that the buyer accepted, but the company-registry check (KYB) behind that is not built. On testnet the sandbox desk registers test buyers on request, marked "(sandbox)".
 - **No cash in or out.** There is no bank on-ramp or off-ramp; a supplier would need one to turn stablecoins into naira or cedis.
 - **No legal wrapper.** The buyer's on-chain confirmation is not yet a claim a court would enforce.
-- **Late and defaulted invoices** appear on the public contract only if someone lets one run past its due date. The recorded run in [deployments/demo-run.md](deployments/demo-run.md) shows both, on a demo contract with a 20-second grace period.
+- **Late payment on the public contract is staged.** Harbour Cement's late repayments are real transactions, but its invoices had 25-minute terms so they could fall due during the hackathon. Its unpaid invoice shows as overdue until the 7-day grace period ends on 27 December, and only then can it be recorded as a default. The recorded run in [deployments/demo-run.md](deployments/demo-run.md) shows a default and a late repayment on a demo contract with a 20-second grace period.
 - **Not audited.** The contract has 45 tests and a written threat model ([SECURITY.md](SECURITY.md)), but no external audit.
 
 ## How to run

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { creditSummary } from "./credit";
+import { creditSummary, daysOverdue } from "./credit";
 import type { Invoice } from "../contract/kola";
 import { DAY } from "./time";
 
@@ -70,9 +70,29 @@ describe("creditSummary", () => {
       T0,
     );
     expect(s.upcoming.map((i) => i.id)).toEqual([6, 5]);
+    expect(s.overdue).toHaveLength(0);
     expect(s.nextDue).toBe(T0 + 10 * DAY);
     expect(s.payments).toHaveLength(0);
     expect(s.onTimeShare).toBeNull();
     expect(s.confirmedVolume).toBe(2_000_0000000n);
+  });
+
+  it("separates funded invoices that are past due from those still to come", () => {
+    const s = creditSummary(
+      [
+        inv(9, { status: "Funded", confirmedAt: T0 - 40 * DAY, fundedAt: T0 - 39 * DAY, dueDate: T0 - 2 * DAY - 3600 }),
+        inv(10, { status: "Funded", confirmedAt: T0 - 5 * DAY, fundedAt: T0 - 4 * DAY, dueDate: T0 + 20 * DAY }),
+      ],
+      BUYER,
+      T0,
+    );
+    expect(s.overdue.map((i) => i.id)).toEqual([9]);
+    expect(s.upcoming.map((i) => i.id)).toEqual([10]);
+    expect(s.nextDue).toBe(T0 + 20 * DAY);
+    // Both are still owed; an overdue invoice only becomes a default after the grace period.
+    expect(s.outstanding).toBe(2_000_0000000n);
+    expect(s.payments).toHaveLength(0);
+    expect(daysOverdue(T0 - 2 * DAY - 3600, T0)).toBe(3);
+    expect(daysOverdue(T0 + DAY, T0)).toBe(0);
   });
 });
