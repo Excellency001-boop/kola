@@ -122,3 +122,10 @@
   .content table.ptable.pay { display: table; white-space: normal; }
   .ptable.pay th:nth-child(3), .ptable.pay td:nth-child(3), .ptable.pay th:nth-child(4), .ptable.pay td:nth-child(4) { display: none; }
 }
+
+@media (max-width: 760px) {
+  /* Funders compare buyer record against yield; supplier, face and price are in the panel below. */
+  .content table.market { display: table; white-space: normal; width: 100%; }
+  .market th:nth-child(2), .market td:nth-child(2), .market th:nth-child(3), .market td:nth-child(3), .market th:nth-child(4), .market td:nth-child(4) { display: none; }
+  .market .cell-2.nowrap { white-space: normal; }
+}

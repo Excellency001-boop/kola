@@ -70,7 +70,7 @@ export function Market() {
               ))}
             </div>
           </div>
-          <table>
+          <table className="market">
             <thead>
               <tr>
                 <th>Buyer · record</th>

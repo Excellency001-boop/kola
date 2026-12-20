@@ -177,7 +177,7 @@ ID3="$(kola_tx "Supplier registers INV-0163" supplier create_invoice \
 kola_refuse "Funding before the buyer confirms" 'Error\(Contract, #21\)' funder fund --funder "$FUNDER" --id "$ID3"
 # The contract demands the buyer's own signature, so a stranger cannot even
 # build a valid transaction. (The on-chain side is covered by unit tests.)
-kola_refuse "Stranger confirms in the buyer's place" "Missing signing key for account $BUYER" \
+kola_refuse "Stranger confirms without buyer's key" "Missing signing key for account $BUYER" \
   stranger confirm --id "$ID3"
 kola_tx "Buyer rejects INV-0163" buyer reject --id "$ID3" >/dev/null
 kola_refuse "Funding a rejected invoice" 'Error\(Contract, #21\)' funder fund --funder "$FUNDER" --id "$ID3"
