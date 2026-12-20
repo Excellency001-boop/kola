@@ -28,6 +28,9 @@ export const config = {
   opsUrl: env.VITE_OPS_URL ?? "/api/sandbox",
 } as const;
 
+/** The public source: the contract, the app, the tests and how to check every claim. */
+export const repoUrl = "https://github.com/Excellency001-boop/kola";
+
 export const links = {
   tx: (hash: string) => `${config.explorer}/tx/${hash}`,
   account: (address: string) => `${config.explorer}/${address.startsWith("C") ? "contract" : "account"}/${address}`,

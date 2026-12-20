@@ -8,7 +8,7 @@ import { kola } from "../contract/kola";
 import { toKolaError } from "../contract/errors";
 import { formatAmount } from "../lib/money";
 import { shortAddress } from "../lib/address";
-import { config, links } from "../config";
+import { config, links, repoUrl } from "../config";
 import { Tape } from "../ui/Tape";
 
 type StepState = "todo" | "doing" | "done" | "failed";
@@ -230,6 +230,9 @@ export function Start() {
           <div className="brand-mark" />
           <div className="brand-name">Kola</div>
           <div className="net" style={{ marginLeft: 10 }}>TESTNET</div>
+          <a className="src-link" href={repoUrl} target="_blank" rel="noreferrer">
+            Source &amp; how to verify ↗
+          </a>
         </div>
         <h1>
           Get paid for your invoice <em>today</em>, because your buyer said so on-chain.

@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { config, links } from "../config";
+import { config, links, repoUrl } from "../config";
 import { useAccount, useBuyerProfile, useInvoices, useLedger } from "../data/queries";
 import { useSession, roles, type Role } from "../wallet/session";
 import { useAccountSetup } from "../wallet/setup";
@@ -173,6 +173,10 @@ export function Shell() {
           WASM <b title={config.wasmSha256}>{config.wasmSha256.slice(0, 6)}…{config.wasmSha256.slice(-4)}</b>
           <br />
           Immutable · no upgrade path
+          <br />
+          <a href={repoUrl} target="_blank" rel="noreferrer">
+            Source on GitHub ↗
+          </a>
           {session.kind !== "none" && (
             <>
               <br />

@@ -6,6 +6,11 @@ African suppliers wait 60 to 120 days to be paid by the large companies they sel
 
 A supplier registers an invoice against a verified buyer. The buyer confirms the debt on-chain. A funder pays the supplier early at a discount, and the buyer repays the funder at maturity, all through one Soroban contract that never holds funds.
 
+**What sets Kola apart is two public records that anyone can read without an account and without trusting Kola:**
+
+1. **A double-financing check for every lender.** Selling the same invoice to two financiers is a well-known factoring fraud. Kola's contract locks each invoice document's SHA-256 as soon as an invoice is issued against it, and releases it only if that invoice is cancelled or rejected before funding. Any bank or lender can ask whether a document is already pledged: on the [verify page](https://kola-brown.vercel.app/verify) by dropping the file, or with one read-only CLI call. The document itself never leaves their machine ([how](#check-any-invoice-for-double-financing)).
+2. **Trade credit that travels with the buyer.** Every confirmation, on-time repayment, late repayment and default is written to the buyer's record by the contract alone, and a default stays on it even after a late payment. A funder that has never met the buyer can price it from that record, and so can any other lender reading the same contract ([how](#buyer-records-trade-credit-anyone-can-check)).
+
 > **Status: in development for Stellar Hacks: Full Orbit (Dec 14–29, 2026).**
 > The contract is deployed on testnet and verified end to end.
 > **Live app: [kola-brown.vercel.app](https://kola-brown.vercel.app)** (testnet).
