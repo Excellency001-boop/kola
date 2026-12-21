@@ -299,7 +299,7 @@ scripts/seed-testnet.sh  the seeded book on the public contract
 demo/invoices/         sample invoices (fictional companies); their hashes are on-chain
 deployments/           deployed contract IDs, the seed and a recorded demo run
 docs/market.md         the market case, with sources
-docs/testnet-reset.md  how to bring the deployment back after a testnet reset
+docs/testnet-reset.md  how to bring the deployment back after a testnet reset, and keep entries alive
 AGENTS.md              build, test and layout notes for coding agents
 web/src/
   contract/   the only code that talks to the chain: reads, writes, events, errors

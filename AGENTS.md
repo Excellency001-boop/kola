@@ -10,6 +10,7 @@ make test         # 46 contract tests (Rust), including randomised invariant che
 make lint         # rustfmt + clippy, warnings are errors
 make build        # contract WASM; needs stellar-cli 30+
 make web-check    # web lint, typecheck, tests and production build
+make lifetimes    # days left before each testnet entry the live app needs is archived (read-only)
 ```
 
 ## Where things are
@@ -17,7 +18,7 @@ make web-check    # web lint, typecheck, tests and production build
 - `contracts/kola/src/lib.rs`: entry points and pricing. `test.rs` covers each rule and attack listed in `SECURITY.md`.
 - `web/src/contract/`: the only web code that talks to the chain (reads, writes, events, error names).
 - `web/server/`: the two server actions, the testnet sandbox desk and the passkey fee relay. `web/api/` wraps them as Vercel functions.
-- `deployments/testnet.json`: every deployed ID and hash. `docs/testnet-reset.md`: how to redeploy after a testnet reset.
+- `deployments/testnet.json`: every deployed ID and hash. `docs/testnet-reset.md`: how to redeploy after a testnet reset, and how to keep entries from being archived.
 
 ## Rules
 

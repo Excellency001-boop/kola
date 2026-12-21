@@ -1,4 +1,4 @@
-.PHONY: build test fmt lint check demo web-install web-dev web-check seed passkey-e2e
+.PHONY: build test fmt lint check demo web-install web-dev web-check seed passkey-e2e lifetimes
 
 build:
 	stellar contract build
@@ -33,6 +33,10 @@ web-dev:
 
 web-check:
 	cd web && npm run lint && npm run typecheck && npm test && npm run build
+
+# Days left before each testnet entry the live app needs is archived; read-only.
+lifetimes:
+	cd web && node scripts/lifetimes.mjs
 
 # Seeds the public testnet contract with the demo book (needs the kola-* keys).
 seed:

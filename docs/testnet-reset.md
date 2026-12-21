@@ -54,3 +54,13 @@ Then:
 5. Replace the old contract ID in the README, and move the old one to `superseded` in `deployments/testnet.json` with the reason "testnet reset".
 
 The earlier transaction hashes in the README and the `deployments/` records will no longer resolve on explorers after a reset. Say so in the README rather than deleting them: they are the record of what ran before.
+
+## Before a demo or a judging period: keep entries alive
+
+A reset is rare; archiving is routine. Soroban archives any entry whose time to live runs out. Kola tops up its own entries whenever it touches them, but the KUSD token, the passkey account code and the KUSD balances of quiet accounts are only topped up when used. An archived entry is restored automatically by the next transaction that needs it, at extra cost, but reads in the app may fail until then.
+
+```bash
+make lifetimes     # read-only; exits 1 if any entry has under 30 days left
+```
+
+It checks the Kola contract and code, the KUSD token, the passkey account code, every invoice, every buyer's record and profile, and the instance and KUSD balance of every passkey account named on an invoice. For each entry under the threshold it prints the `stellar contract extend` command to run. Any funded key can pay for the extension. Extending changes no data and needs no permission from the entry's owner.
