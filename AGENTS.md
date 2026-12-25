@@ -11,6 +11,7 @@ make lint         # rustfmt + clippy, warnings are errors
 make build        # contract WASM; needs stellar-cli 30+
 make web-check    # web lint, typecheck, tests and production build
 make lifetimes    # days left before each testnet entry the live app needs is archived (read-only)
+make history      # rebuild web/src/contract/history.json, the archive of contract events
 ```
 
 ## Where things are

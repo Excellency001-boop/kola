@@ -63,4 +63,14 @@ A reset is rare; archiving is routine. Soroban archives any entry whose time to 
 make lifetimes     # read-only; exits 1 if any entry has under 30 days left
 ```
 
-It checks the Kola contract and code, the KUSD token, the passkey account code, every invoice, every buyer's record and profile, and the instance and KUSD balance of every passkey account named on an invoice. For each entry under the threshold it prints the `stellar contract extend` command to run. Any funded key can pay for the extension. Extending changes no data and needs no permission from the entry's owner.
+It checks the Kola contract and code, the KUSD token, the passkey account code, every invoice and its document lock, the record and profile of every registered buyer, and the instance and KUSD balance of every passkey account named on an invoice. For each entry under the threshold it prints the `stellar contract extend` command to run. Any funded key can pay for the extension. Extending changes no data and needs no permission from the entry's owner.
+
+## Keep the event history
+
+Stellar RPC keeps contract events for about seven days. The app merges those with `web/src/contract/history.json`, so run this after new activity on the public contract and commit the result:
+
+```bash
+make history
+```
+
+The archive names the contract it belongs to, and the app ignores it for any other contract ID. After a redeploy, change the ID in `web/scripts/history.mjs` before running it.

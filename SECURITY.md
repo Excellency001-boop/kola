@@ -93,7 +93,7 @@ What a passkey account gives up: there is no recovery key. A lost passkey is a l
 
 ## Storage lifetime
 
-Invoices, profiles, records and document locks are persistent entries kept alive for 120 days and topped up whenever they are touched ([storage.rs](contracts/kola/src/storage.rs)). An entry that goes untouched longer is archived, not deleted, and restored on its next use. Entries owned by other contracts (the KUSD token, the passkey account code, KUSD balances of passkey accounts) are only topped up when used. `make lifetimes` lists every entry the live app needs with the days it has left, and prints the command that extends any under 30 days. On 21 December the KUSD token's own entry had 6 days left and was extended; every entry now has at least 114.
+Invoices, profiles, records and document locks are persistent entries kept alive for 120 days and topped up whenever they are touched ([storage.rs](contracts/kola/src/storage.rs)). An entry that goes untouched longer is archived, not deleted, and restored on its next use. Entries owned by other contracts (the KUSD token, the passkey account code, KUSD balances of passkey accounts) are only topped up when used. `make lifetimes` lists every entry the live app needs with the days it has left, and prints the command that extends any under 30 days. On 21 December the KUSD token's own entry had 6 days left and was extended; after that, no entry had under 114.
 
 ## Dependencies
 

@@ -10,6 +10,7 @@
 //
 //   cd web && node scripts/lifetimes.mjs [min-days]     (default 30)
 
+import fs from "node:fs";
 import { Address, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 
 const RPC = process.env.VITE_RPC_URL ?? "https://soroban-testnet.stellar.org";
@@ -60,15 +61,20 @@ for (let id = 1; ; id += 100) {
   if (live.length < 100) break;
 }
 
-// 2. Every party named on an invoice: buyers' records, and for passkey
-//    (contract) accounts their instance and KUSD balance.
-const buyers = new Set();
+// 2. Every document lock, every buyer in the registry or on an invoice, and for
+//    passkey (contract) accounts their instance and KUSD balance.
+const history = JSON.parse(fs.readFileSync(new URL("../src/contract/history.json", import.meta.url), "utf8"));
+const native = (v) => scValToNative(xdr.ScVal.fromXDR(v, "base64"));
+const buyers = new Set(
+  history.contractId === KOLA ? history.events.filter((e) => native(e.topic[0]) === "buyer_registered").map((e) => native(e.topic[1])) : [],
+);
 const contracts = new Set();
 invoiceKeys.forEach(([key, entry], i) => {
   checks.push([`Invoice ${i + 1}`, key, null]);
   const inv = scValToNative(entry.val.contractData().val());
   for (const party of [inv.supplier, inv.buyer, inv.funder]) if (party?.startsWith("C")) contracts.add(party);
   buyers.add(inv.buyer);
+  checks.push([`Document lock of invoice ${i + 1}`, data(KOLA, vec(sym("DocHash"), xdr.ScVal.scvBytes(inv.doc_hash))), null]);
 });
 for (const b of buyers) {
   checks.push([`Buyer record ${b.slice(0, 6)}…`, data(KOLA, vec(sym("Buyer"), new Address(b).toScVal())), null]);
@@ -88,9 +94,10 @@ const fixes = [];
 for (const [name, key, extendArgs] of checks) {
   const entry = found.get(key.toXDR("base64"));
   // No balance entry means the account never held KUSD; no buyer record means
-  // nothing has been counted for that buyer yet. Anything else missing matters.
+  // nothing has been counted for that buyer yet; a rejected or cancelled invoice
+  // has no lock. Anything else missing matters.
   if (!entry) {
-    if (!/^(KUSD balance|Buyer record)/.test(name)) console.log(`missing  ${name}`);
+    if (!/^(KUSD balance|Buyer record|Document lock)/.test(name)) console.log(`missing  ${name}`);
     continue;
   }
   const left = days(entry.liveUntilLedgerSeq);

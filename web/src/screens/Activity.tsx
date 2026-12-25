@@ -18,7 +18,8 @@ export function Activity() {
         <div>
           <h1>Activity</h1>
           <p className="sub">
-            Every state change on the Kola contract, read from its events over Stellar RPC. No database sits in between: what you see is what the ledger says.
+            Every state change on the Kola contract, read from its events. Stellar RPC keeps about a week of them; older ones come from an
+            archive in the repository. Each row links to its transaction.
           </p>
         </div>
       </div>
@@ -43,7 +44,7 @@ export function Activity() {
             <ListState
               query={eventsQuery}
               loading={null}
-              empty={<Empty title="No recent events">The RPC keeps about a week of events. Older history is still on every invoice.</Empty>}
+              empty={<Empty title="No events yet">Each change to an invoice or a buyer appears here with its transaction.</Empty>}
             />
           )}
         </div>

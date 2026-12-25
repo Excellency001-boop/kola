@@ -31,6 +31,7 @@ const FEE_BPS: i128 = 50;
 const GRACE: u64 = 7 * DAY;
 const DOCS: u8 = 10;
 const SEEDS: u64 = 40;
+const THREADS: u64 = 4;
 const STEPS: usize = 80;
 
 /// xorshift64: small, deterministic, and good enough to pick actions.
@@ -173,6 +174,20 @@ struct Coverage {
     repaid_late: u32,
     defaulted: u32,
     refused: u32,
+}
+
+impl Coverage {
+    fn add(&mut self, other: &Coverage) {
+        self.created += other.created;
+        self.confirmed += other.confirmed;
+        self.rejected += other.rejected;
+        self.cancelled += other.cancelled;
+        self.funded += other.funded;
+        self.repaid_on_time += other.repaid_on_time;
+        self.repaid_late += other.repaid_late;
+        self.defaulted += other.defaulted;
+        self.refused += other.refused;
+    }
 }
 
 fn run(seed: u64, cov: &mut Coverage) {
@@ -458,9 +473,26 @@ fn run(seed: u64, cov: &mut Coverage) {
 #[test]
 fn invariants_hold_under_random_use() {
     let mut cov = Coverage::default();
-    for seed in 1..=SEEDS {
-        run(seed, &mut cov);
-    }
+    // Each seed has its own environment, so the walks can run side by side.
+    std::thread::scope(|s| {
+        let workers: Vec<_> = (0..THREADS)
+            .map(|t| {
+                s.spawn(move || {
+                    let mut cov = Coverage::default();
+                    for seed in (1..=SEEDS).filter(|n| n % THREADS == t) {
+                        run(seed, &mut cov);
+                    }
+                    cov
+                })
+            })
+            .collect();
+        for w in workers {
+            match w.join() {
+                Ok(c) => cov.add(&c),
+                Err(e) => std::panic::resume_unwind(e),
+            }
+        }
+    });
     std::println!(
         "created {}, confirmed {}, rejected {}, cancelled {}, funded {}, repaid on time {}, repaid late {}, defaulted {}, refused creates {}",
         cov.created, cov.confirmed, cov.rejected, cov.cancelled, cov.funded, cov.repaid_on_time, cov.repaid_late, cov.defaulted, cov.refused

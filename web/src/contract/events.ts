@@ -1,9 +1,10 @@
 /**
- * Kola's activity feed, read directly from contract events over RPC.
- * RPC keeps a rolling window of recent ledgers; older history still shows
- * through the timestamps stored on each invoice, just without tx links.
+ * Kola's activity feed, read from contract events.
+ * RPC keeps only about seven days of them, so older events come from
+ * history.json, an archive built from the chain by scripts/history.mjs.
+ * Both sources hold the same XDR and go through the same decoder.
  */
-import { scValToNative, type rpc } from "@stellar/stellar-sdk";
+import { scValToNative, xdr, type rpc } from "@stellar/stellar-sdk";
 import { config } from "../config";
 import { server } from "./kola";
 
@@ -34,18 +35,30 @@ export interface KolaEvent {
   data: Record<string, unknown>;
 }
 
-function decode(e: rpc.Api.EventResponse): KolaEvent | null {
+/** What the feed needs from an event, whichever source it came from. */
+export interface RawEvent {
+  ledger: number;
+  /** Ledger close time, in unix seconds. */
+  at: number;
+  txHash: string;
+  topic: xdr.ScVal[];
+  value: xdr.ScVal;
+}
+
+export function decode(e: RawEvent): KolaEvent | null {
   const [name, first, second] = e.topic.map((t) => scValToNative(t) as unknown);
   if (typeof name !== "string") return null;
   const isInvoice = name.startsWith("invoice_");
   const raw = scValToNative(e.value) as unknown;
   return {
-    key: e.id,
+    // Each Kola call emits one event per name, so this identifies an event
+    // the same way in the archive and on the RPC.
+    key: `${e.txHash}:${name}`,
     kind: name as EventKind,
     invoiceId: isInvoice && first != null ? Number(first) : null,
     party: (isInvoice ? second : first) != null ? String(isInvoice ? second : first) : null,
     ledger: e.ledger,
-    at: Math.floor(Date.parse(e.ledgerClosedAt) / 1000),
+    at: e.at,
     txHash: e.txHash,
     data: raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {},
   };
@@ -64,33 +77,55 @@ function cursorLedger(cursor: string): number {
  */
 const cache: { events: KolaEvent[]; cursor?: string; seen: Set<string> } = { events: [], seen: new Set() };
 
-/** All Kola events the RPC still retains, oldest first. */
+interface Archive {
+  contractId: string;
+  events: { ledger: number; at: number; tx: string; topic: string[]; value: string }[];
+}
+
+/** Decodes the archive, or returns nothing if it belongs to another deployment. */
+export function fromArchive(archive: Archive, contractId: string): RawEvent[] {
+  if (archive.contractId !== contractId) return [];
+  return archive.events.map((e) => ({
+    ledger: e.ledger,
+    at: e.at,
+    txHash: e.tx,
+    topic: e.topic.map((t) => xdr.ScVal.fromXDR(t, "base64")),
+    value: xdr.ScVal.fromXDR(e.value, "base64"),
+  }));
+}
+
+/** Every Kola event in the archive or still on the RPC, oldest first. */
 export async function getEvents(maxPages = 40): Promise<KolaEvent[]> {
   const filters = [{ type: "contract" as const, contractIds: [config.kolaId] }];
   let cursor = cache.cursor;
   if (!cursor) {
+    const { default: archive } = await import("./history.json");
+    add(fromArchive(archive, config.kolaId));
     const { oldestLedger } = await server.getHealth();
     // A margin, because the oldest ledger moves while we ask.
     const first = await server.getEvents({ filters, startLedger: oldestLedger + 50, limit: 200 });
-    add(first.events);
+    add(first.events.map(fromRpc));
     cursor = first.cursor;
     if (cursorLedger(cursor) >= first.latestLedger) return done(cursor);
   }
   for (let page = 0; page < maxPages; page++) {
     const res = await server.getEvents({ filters, cursor, limit: 200 });
-    add(res.events);
+    add(res.events.map(fromRpc));
     cursor = res.cursor;
     if (res.events.length < 200 && cursorLedger(cursor) >= res.latestLedger) break;
   }
   return done(cursor);
 }
 
-function add(events: rpc.Api.EventResponse[]) {
+function fromRpc(e: rpc.Api.EventResponse): RawEvent {
+  return { ledger: e.ledger, at: Math.floor(Date.parse(e.ledgerClosedAt) / 1000), txHash: e.txHash, topic: e.topic, value: e.value };
+}
+
+function add(events: RawEvent[]) {
   for (const e of events) {
-    if (cache.seen.has(e.id)) continue;
     const decoded = decode(e);
-    if (!decoded) continue;
-    cache.seen.add(e.id);
+    if (!decoded || cache.seen.has(decoded.key)) continue;
+    cache.seen.add(decoded.key);
     cache.events.push(decoded);
   }
 }

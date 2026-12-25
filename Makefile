@@ -1,4 +1,4 @@
-.PHONY: build test fmt lint check demo web-install web-dev web-check seed passkey-e2e lifetimes
+.PHONY: build test fmt lint check demo web-install web-dev web-check seed passkey-e2e lifetimes history
 
 build:
 	stellar contract build
@@ -37,6 +37,10 @@ web-check:
 # Days left before each testnet entry the live app needs is archived; read-only.
 lifetimes:
 	cd web && node scripts/lifetimes.mjs
+
+# Archives contract events for the app; the RPC only keeps about a week of them.
+history:
+	cd web && node scripts/history.mjs
 
 # Seeds the public testnet contract with the demo book (needs the kola-* keys).
 seed:

@@ -27,8 +27,8 @@ function amountOf(e: KolaEvent): bigint | null {
 }
 
 /**
- * The newest contract events, straight from Stellar RPC, newest on top. New
- * rows slide in as ledgers close; nothing here comes from a Kola server.
+ * The newest contract events, newest on top. New rows slide in from Stellar
+ * RPC as ledgers close; nothing here comes from a Kola server.
  */
 export function Tape({ rows = 6 }: { rows?: number }) {
   const { data: events, isError } = useEvents();
@@ -41,7 +41,7 @@ export function Tape({ rows = 6 }: { rows?: number }) {
       <div className="tape-h">
         <span className="tape-live">
           <i className={isError ? "stale" : ""} />
-          {isError ? "RPC unreachable" : "Live from the contract"}
+          {isError ? "RPC unreachable" : "Contract activity"}
         </span>
         <span className="mono muted">{ledger ? `ledger ${ledger.sequence.toLocaleString("en-US")}` : "…"}</span>
       </div>
@@ -52,7 +52,7 @@ export function Tape({ rows = 6 }: { rows?: number }) {
               <span className="skel" style={{ width: `${70 - i * 12}%` }} />
             </li>
           ))}
-        {events && list.length === 0 && <li className="tape-empty">No events in the last week of ledgers the RPC keeps.</li>}
+        {events && list.length === 0 && <li className="tape-empty">No contract events yet.</li>}
         {list.map((e) => {
           const amount = amountOf(e);
           return (

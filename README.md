@@ -11,7 +11,7 @@ A supplier registers an invoice against a verified buyer. The buyer confirms the
 1. **A double-financing check for every lender.** Selling the same invoice to two financiers is a well-known factoring fraud. Kola's contract locks each invoice document's SHA-256 as soon as an invoice is issued against it, and releases it only if that invoice is cancelled or rejected before funding. Any bank or lender can ask whether a document is already pledged: on the [verify page](https://kola-brown.vercel.app/verify) by dropping the file, or with one read-only CLI call. The document itself never leaves their machine ([how](#check-any-invoice-for-double-financing)).
 2. **Trade credit that travels with the buyer.** Every confirmation, on-time repayment, late repayment and default is written to the buyer's record by the contract alone, and a default stays on it even after a late payment. A funder that has never met the buyer can price it from that record, and so can any other lender reading the same contract ([how](#buyer-records-trade-credit-anyone-can-check)).
 
-> **Status: in development for Stellar Hacks: Full Orbit (Dec 14–29, 2026).**
+> **Built for Stellar Hacks: Full Orbit (Dec 14–29, 2026).**
 > The contract is deployed on testnet and verified end to end.
 > **Live app: [kola-brown.vercel.app](https://kola-brown.vercel.app)** (testnet).
 > Nothing below is claimed unless you can check it.
@@ -50,7 +50,7 @@ shasum -a 256 deployed.wasm target/wasm32v1-none/release/kola.wasm   # same hash
 cd web && npm ci && npm run dev     # http://localhost:5173
 ```
 
-It reads everything straight from the contract over Stellar RPC: invoices from contract storage, history from contract events. There is no backend database. It opens on a seeded book of real invoices ([deployments/testnet-seed.md](deployments/testnet-seed.md)). Open any invoice and drop the matching file from [demo/invoices/](demo/invoices/) into "Check a copy": its SHA-256 matches the on-chain hash. Inside the app, ⌘K (Ctrl K) jumps to any invoice by number, company, amount or document hash.
+It reads everything straight from the contract over Stellar RPC: invoices from contract storage, history from contract events. There is no backend database. Stellar RPC drops events after about seven days, so older ones ship with the app in [history.json](web/src/contract/history.json), each with its transaction hash. [web/scripts/history.mjs](web/scripts/history.mjs) rebuilds that file from public indexes and stops if any event differs from the RPC's copy (`make history`). It opens on a seeded book of real invoices ([deployments/testnet-seed.md](deployments/testnet-seed.md)). Open any invoice and drop the matching file from [demo/invoices/](demo/invoices/) into "Check a copy": its SHA-256 matches the on-chain hash. Inside the app, ⌘K (Ctrl K) jumps to any invoice by number, company, amount or document hash.
 
 With any Stellar wallet (Varial, formerly Freighter; xBull; Lobstr…) on testnet you can fund confirmed invoices and issue your own. **Try the whole flow yourself** creates a supplier, buyer and funder in your browser and runs all three parts with real transactions. That needs the sandbox desk (below), which holds the admin and test-dollar keys server-side. A local `npm run dev` with no keys uses the public desk, so it works from a fresh clone.
 
@@ -193,7 +193,7 @@ flowchart TB
   end
   Desk["Sandbox desk<br/>Vercel function<br/>admin + issuer keys"]
 
-  UI -- "getLedgerEntries: all invoices in one call<br/>getEvents: history" --> RPC
+  UI -- "getLedgerEntries: all invoices in one call<br/>getEvents: last 7 days of history" --> RPC
   UI -- "simulate, then send" --> RPC
   Hash --> UI
   UI <-- "sign" --> Wallet
@@ -312,6 +312,8 @@ web/src/
 web/server/sandbox.ts  testnet-only onboarding desk (see above)
 web/server/relay.ts    fee-paying relay for passkey accounts
 web/src/passkey/       passkey ↔ Soroban authorisation, shared by browser, relay and script
+web/scripts/history.mjs     archives contract events before the RPC drops them
+web/scripts/lifetimes.mjs   days left before each on-chain entry is archived
 web/scripts/passkey-e2e.ts  the passkey lifecycle on testnet
 web/scripts/passkey-ui.mjs  the same through the app, with Chrome's virtual passkeys
 ```
