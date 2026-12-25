@@ -40,6 +40,9 @@ export function Activity() {
               </li>
             ))}
           </ul>
+          {eventsQuery.isError && list.length > 0 && (
+            <p className="note" style={{ marginTop: 14 }}>Stellar RPC isn’t answering, so the newest events may be missing. Trying again.</p>
+          )}
           {list.length === 0 && (
             <ListState
               query={eventsQuery}

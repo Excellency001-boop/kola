@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAllInvoices, getBuyerProfile, getBuyerRecord, getConfig, server, type Invoice } from "../contract/kola";
-import { getEvents, type KolaEvent } from "../contract/events";
+import { getArchivedEvents, getEvents, type KolaEvent } from "../contract/events";
 import { getAccountState } from "../contract/account";
 
 /** Testnet closes a ledger about every 5 seconds; polling faster gains nothing. */
@@ -13,6 +13,7 @@ export const keys = {
   config: ["config"] as const,
   invoices: ["invoices"] as const,
   events: ["events"] as const,
+  archive: ["event-archive"] as const,
   ledger: ["ledger"] as const,
   profile: (a: string) => ["profile", a] as const,
   record: (a: string) => ["record", a] as const,
@@ -28,7 +29,13 @@ export function useInvoice(id: number) {
   return { ...q, data: q.data?.find((i) => i.id === id) };
 }
 
-export const useEvents = () => useQuery({ queryKey: keys.events, queryFn: () => getEvents(), refetchInterval: poll(LIVE * 2) });
+/** Contract events. Archived history shows at once, and stays if the RPC can't be reached. */
+export function useEvents() {
+  const archive = useQuery({ queryKey: keys.archive, queryFn: getArchivedEvents, staleTime: Infinity });
+  const live = useQuery({ queryKey: keys.events, queryFn: () => getEvents(), refetchInterval: poll(LIVE * 2) });
+  const data = live.data ?? archive.data;
+  return { ...live, data, isLoading: live.isLoading && !data };
+}
 
 export const useLedger = () =>
   useQuery({ queryKey: keys.ledger, queryFn: () => server.getLatestLedger(), refetchInterval: poll(LIVE) });

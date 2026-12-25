@@ -94,16 +94,23 @@ export function fromArchive(archive: Archive, contractId: string): RawEvent[] {
   }));
 }
 
+/** The archived events alone: no network beyond the file, so the feed can show them at once. */
+export async function getArchivedEvents(): Promise<KolaEvent[]> {
+  const { default: archive } = await import("./history.json");
+  add(fromArchive(archive, config.kolaId));
+  return [...cache.events];
+}
+
 /** Every Kola event in the archive or still on the RPC, oldest first. */
 export async function getEvents(maxPages = 40): Promise<KolaEvent[]> {
   const filters = [{ type: "contract" as const, contractIds: [config.kolaId] }];
   let cursor = cache.cursor;
   if (!cursor) {
-    const { default: archive } = await import("./history.json");
-    add(fromArchive(archive, config.kolaId));
+    // The archive is complete up to its last event, so scan only from there.
+    const archivedTo = (await getArchivedEvents()).at(-1)?.ledger ?? 0;
     const { oldestLedger } = await server.getHealth();
     // A margin, because the oldest ledger moves while we ask.
-    const first = await server.getEvents({ filters, startLedger: oldestLedger + 50, limit: 200 });
+    const first = await server.getEvents({ filters, startLedger: Math.max(oldestLedger + 50, archivedTo), limit: 200 });
     add(first.events.map(fromRpc));
     cursor = first.cursor;
     if (cursorLedger(cursor) >= first.latestLedger) return done(cursor);
