@@ -9,7 +9,23 @@
     <title>Kola — invoice financing on Stellar</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Shown until the app's code arrives, which takes a while on slow mobile data. React replaces it. -->
+    <div id="root">
+      <div style="padding: 28px 20px; max-width: 560px; margin: 0 auto">
+        <div class="brand" style="padding: 0">
+          <div class="brand-mark"></div>
+          <div class="brand-name">Kola</div>
+          <div class="net" style="margin-left: 10px">TESTNET</div>
+        </div>
+        <p style="margin: 32px 0 20px; font-size: 16px; line-height: 1.6">
+          Invoice financing for African suppliers. The buyer confirms the invoice on Stellar, a funder pays the supplier now, and the
+          buyer repays the funder later.
+        </p>
+        <span class="skel" style="width: 60%"></span>
+        <p class="muted" role="status" style="margin-top: 12px; font-size: 13px">Loading the app…</p>
+        <noscript>Kola needs JavaScript to read the contract from Stellar.</noscript>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
